@@ -1,2 +1,62 @@
-# genealogy-wiki
-Lean, agent-maintained family history knowledge base with structured Markdown + specialist Family History Agent. Designed as a reusable template.
+# Genealogy Wiki
+
+A lean, agent-maintained family history knowledge base.
+
+This project combines structured person/source records with narrative stories and lightweight research indexes. It is designed so a specialist **Family History Agent** can own consistency, source quality, progress tracking, and GEDCOM/JSON export while remaining fully human-readable and Git-friendly.
+
+## Goals
+
+- Keep every person and every source as a small, focused Markdown file.
+- Maintain high-quality citations and explicit confidence levels.
+- Track research progress, open questions, discrepancies, and negative results without monolithic documents.
+- Stay interoperable with conventional genealogy tools via GEDCOM (and optional JSON).
+- Support both human editing and autonomous agent updates under clear rules.
+
+## Directory Layout
+
+```
+genealogy-wiki/
+├── individuals/          # One file per person (YAML frontmatter + narrative body)
+├── sources/              # One file per source / citation
+├── stories/              # Free-form family stories, oral histories, letters
+├── media/                # Photos, scans, or pointers to external media
+├── indexes/              # Thin tracking & progress files
+│   ├── unresolved-persons.md
+│   ├── open-questions.md
+│   ├── research-log.md
+│   ├── discrepancies.md
+│   ├── progress.md
+│   └── brick-walls.md
+├── tree/                 # Structured export layer (optional)
+│   ├── tree.json         # or tree.ged
+│   └── export-notes.md
+└── agent/
+    ├── skill.md          # Specialist agent instructions
+    ├── schema.md         # Exact field definitions
+    └── conventions.md    # Naming, IDs, confidence tiers, update rules
+```
+
+## Core Principles
+
+1. **Atomic units** — Individuals and sources are the primary objects. Everything else is derived or indexed.
+2. **Evidence first** — Claims without sources are marked low-confidence or speculative.
+3. **Negative results count** — Failed searches are logged so work is not repeated.
+4. **Explicit uncertainty** — Confidence tiers and open questions are first-class.
+5. **Privacy** — Living or possibly-living people are handled carefully (see conventions).
+6. **Agent ownership** — The Family History Agent is responsible for keeping individuals, sources, and indexes consistent.
+
+## Getting Started
+
+1. Copy or clone this structure.
+2. Read `agent/schema.md` and `agent/conventions.md`.
+3. Create the first few person and source files following the schema.
+4. Point your agent (or Claude / Cursor / Hermes skill) at `agent/skill.md`.
+5. Maintain the indexes as research progresses (the agent will do most of this).
+
+## Export
+
+The agent can regenerate a clean GEDCOM or JSON representation of the tree on request. Keep the Markdown files as the source of truth; treat exports as derived artifacts.
+
+## License / Usage
+
+Designed for personal and family use. Adapt freely.
