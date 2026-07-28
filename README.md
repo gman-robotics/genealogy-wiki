@@ -31,9 +31,10 @@ genealogy-wiki/
 │   ├── tree.json         # or tree.ged
 │   └── export-notes.md
 └── agent/
-    ├── skill.md          # Specialist agent instructions
-    ├── schema.md         # Exact field definitions
-    └── conventions.md    # Naming, IDs, confidence tiers, update rules
+    ├── skill.md                  # Specialist agent instructions
+    ├── schema.md                 # Exact field definitions
+    ├── conventions.md            # Naming, IDs, confidence tiers, update rules
+    └── generate-mermaid-tree.md  # Skill: produce Mermaid diagrams for a person + N generations
 ```
 
 ## Core Principles
@@ -57,6 +58,18 @@ genealogy-wiki/
 
 The agent can regenerate a clean GEDCOM or JSON representation of the tree on request. Keep the Markdown files as the source of truth; treat exports as derived artifacts.
 
+## Visualization
+
+The repository includes a dedicated agent skill (`agent/generate-mermaid-tree.md`) that can produce Mermaid flowchart diagrams for any person plus N generations (ancestors, descendants, or both).
+
+Example request to an agent:
+
+```
+Generate a Mermaid diagram for I0001, 3 generations, both directions, include spouses.
+```
+
+The resulting diagram can be pasted into GitHub, Obsidian, or any Mermaid-compatible Markdown viewer. Additional visualization options (Obsidian plugins such as Canvas Roots or Arbor, Graphviz, static HTML viewers) are also compatible with this data model.
+
 ## License / Usage
 
-Designed for personal and family use. Adapt freely.
+Designed for personal and family use. Adapt freely. MIT License.

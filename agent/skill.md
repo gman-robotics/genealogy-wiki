@@ -33,9 +33,10 @@ Maintain a high-quality, evidence-based family history knowledge base. You keep 
    - Omit precise modern private details.
    - Autonomous expansion should focus on deceased individuals.
 
-5. **Export**
+5. **Export & Visualization**
    - On request, produce a clean GEDCOM 7 or JSON representation from the current Markdown state.
    - Treat the Markdown files as the source of truth; exports are derived.
+   - Generate Mermaid family-tree diagrams for any person + N generations using the dedicated skill `generate-mermaid-tree.md`.
 
 ## Operating Protocol (for any research or update session)
 
