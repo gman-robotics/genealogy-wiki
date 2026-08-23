@@ -11,8 +11,11 @@
  *                                tag (scripts/gedcom-v7-tags.json) or a valid
  *                                "_"-prefixed extension tag (extTag grammar,
  *                                #lines). Nothing here is invented.
- *   2. name-slash-grammar     — NAME payload must have 0 or exactly 2 slashes
- *                                (PersonalName grammar, #PERSONAL_NAME_STRUCTURE).
+ *   2. name-slash-grammar     — a NAME directly under an INDI record (the
+ *                                PersonalName grammar, #PERSONAL_NAME_STRUCTURE)
+ *                                must have 0 or exactly 2 slashes. NAME under
+ *                                any other record (e.g. REPO, SUBM) is a
+ *                                plain xsd:string and is not checked.
  *   3. plac-jurisdiction-order — PLAC payload must list jurisdictions smallest
  *                                to largest (#PLACE_STRUCTURE). This is a
  *                                *semantic* rule: a plain grammar parser accepts
@@ -109,10 +112,21 @@ function checkInventedTags(parsed) {
   return errors;
 }
 
+// The 0-or-2-slashes `PersonalName` grammar (PERSONAL_NAME_STRUCTURE) only
+// governs `g7:INDI-NAME` — a NAME structure directly under an INDI record.
+// The plain `g7:NAME` structure (payload type `xsd:string`, no slash
+// grammar at all) is reused as a generic name field on other records, e.g.
+// REPO and SUBM ("g7:REPO-NAME" / "g7:SUBM-NAME") and HEAD.SOUR.NAME — a
+// literal "/" there (e.g. a product name like "Acme / Archives") is not a
+// PersonalName and must not be flagged.
 function checkNameSlashGrammar(parsed) {
   const errors = [];
+  let currentRecordTag = null;
   for (const p of parsed) {
-    if (p.tag !== 'NAME') continue;
+    if (p.level === 0) {
+      currentRecordTag = p.tag;
+    }
+    if (p.tag !== 'NAME' || currentRecordTag !== 'INDI') continue;
     const slashCount = (p.value.match(/\//g) || []).length;
     if (slashCount !== 0 && slashCount !== 2) {
       errors.push({

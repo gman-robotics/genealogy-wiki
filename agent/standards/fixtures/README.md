@@ -73,6 +73,16 @@ example verbatim to prove the linter does not false-fail it.
 See [`../gps.md`](../gps.md) for the citation and the mapping of this
 element to `sources/*.md` in `agent/schema.md`.
 
+## GEDCOM name — `NAME` restricted to `INDI` context
+
+- **Valid, and NOT the same rule**: [`valid-repo-name.ged`](valid-repo-name.ged) — a `REPO` record's `NAME` payload containing a literal `/` (`Fiction County Archives / Reading Room`)
+
+`PersonalName`'s 0-or-2-slashes grammar (`PERSONAL_NAME_STRUCTURE`) only
+governs `g7:INDI-NAME` — `NAME` directly under an `INDI` record. The plain
+`g7:NAME` structure is reused, with no slash grammar at all, on other
+records such as `REPO`/`SUBM`. `valid-repo-name.ged` proves the linter does
+not misapply the `PersonalName` slash rule outside `INDI`.
+
 ## GEDCOM tag — invented / non-7.0.18 tags
 
 - **Valid**: [`valid-extension-tag.ged`](valid-extension-tag.ged) — a

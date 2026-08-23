@@ -30,6 +30,7 @@ const EXPECTATIONS = {
   'valid.ged': null,
   'valid-extension-tag.ged': null,
   'valid-fam-event-roles.ged': null,
+  'valid-repo-name.ged': null,
   'invalid-name.ged': RULES.NAME_SLASH_GRAMMAR,
   'invalid-place-order.ged': RULES.PLAC_JURISDICTION_ORDER,
   'invalid-family.ged': RULES.FAM_CARDINALITY,
