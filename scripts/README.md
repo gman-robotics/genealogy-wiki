@@ -72,6 +72,11 @@ jurisdiction ordering that contradicts this project's own established,
 spec-conformant examples or the rest of the corpus," not "verifies
 real-world geography."
 
+Note also that `findGedcomFiles`'s skip is a resolved-*path* skip against
+exactly `agent/standards/fixtures/`, not a basename skip against any
+directory named `fixtures` — so a later, real `tree/fixtures/*.ged` is
+still linted by `npm run lint:gedcom`, not silently excluded.
+
 ## Usage
 
 ```bash
@@ -79,8 +84,9 @@ real-world geography."
 # for the documented reason) — this is what CI runs:
 npm test
 
-# Strictly lint real .ged files in the repo (skips agent/standards/fixtures/,
-# which is reference material with intentionally-invalid entries):
+# Strictly lint real .ged files in the repo (skips agent/standards/fixtures/
+# itself, which is reference material with intentionally-invalid entries;
+# does NOT skip any other directory that happens to be named "fixtures"):
 npm run lint:gedcom
 
 # Lint specific paths/files directly (fixtures included, since you asked

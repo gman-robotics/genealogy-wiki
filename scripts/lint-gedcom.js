@@ -339,15 +339,25 @@ function lintCorpus(fileEntries) {
   return results;
 }
 
-// `skipDirNames` defaults to the fixtures directory: those files are
-// reference material with deliberately-invalid entries, proven separately
-// (with specific expected-failure-reason assertions) by
+// `skipDirPaths` defaults to exactly agent/standards/fixtures/ (the
+// canonical reference-fixtures directory): those files are reference
+// material with deliberately-invalid entries, proven separately (with
+// specific expected-failure-reason assertions) by
 // scripts/lint-fixtures.test.js / `npm test`, not by the "everything here
-// must pass" strict scan below. A root path is always walked even if it (or
-// an ancestor) is itself named "fixtures" — the skip only applies to
-// descendants found while recursing, so `lint-gedcom.js path/to/fixtures`
-// still works for an explicit, deliberate check.
-function findGedcomFiles(rootPaths, skipDirNames = new Set(['.git', 'node_modules', 'fixtures'])) {
+// must pass" strict scan below. This is a resolved-*path* skip, not a
+// basename skip: a later, real `tree/fixtures/*.ged` (or any other
+// directory that merely happens to be named "fixtures") is NOT skipped —
+// only this one specific directory is. A root path is always walked even
+// if it *is* that directory — the skip only applies to descendants found
+// while recursing, so `lint-gedcom.js agent/standards/fixtures` (an
+// explicit, deliberate check) still works.
+const CANONICAL_FIXTURES_DIR = path.resolve(BASELINE_FIXTURE_PATH, '..');
+
+function findGedcomFiles(
+  rootPaths,
+  skipDirNames = new Set(['.git', 'node_modules']),
+  skipDirPaths = new Set([CANONICAL_FIXTURES_DIR])
+) {
   const found = [];
   const visitFile = (p) => {
     if (fs.statSync(p).isFile() && p.toLowerCase().endsWith('.ged')) {
@@ -360,6 +370,7 @@ function findGedcomFiles(rootPaths, skipDirNames = new Set(['.git', 'node_module
       const stat = fs.statSync(child);
       if (stat.isDirectory()) {
         if (skipDirNames.has(entry)) continue;
+        if (skipDirPaths.has(path.resolve(child))) continue;
         visitDir(child);
       } else {
         visitFile(child);
