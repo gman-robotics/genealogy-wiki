@@ -29,6 +29,7 @@ const FIXTURES_DIR = path.join(__dirname, '..', 'agent', 'standards', 'fixtures'
 const EXPECTATIONS = {
   'valid.ged': null,
   'valid-extension-tag.ged': null,
+  'valid-fam-event-roles.ged': null,
   'invalid-name.ged': RULES.NAME_SLASH_GRAMMAR,
   'invalid-place-order.ged': RULES.PLAC_JURISDICTION_ORDER,
   'invalid-family.ged': RULES.FAM_CARDINALITY,

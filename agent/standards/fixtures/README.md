@@ -48,14 +48,22 @@ these place names are intentionally fictional).
 ## GEDCOM family structure — `FAMILY_RECORD`
 
 - **Valid**: [`valid.ged`](valid.ged) — one `HUSB` and one `WIFE` in `@F1@`
-- **Invalid**: [`invalid-family.ged`](invalid-family.ged) — two `HUSB` lines in one `FAM` record
+- **Invalid**: [`invalid-family.ged`](invalid-family.ged) — two `HUSB` lines directly in one `FAM` record
+- **Valid, and NOT the same rule**: [`valid-fam-event-roles.ged`](valid-fam-event-roles.ged) — one direct `HUSB`/`WIFE` in `@F1@`, plus a nested `1 MARR` / `2 HUSB` / `3 AGE 32y` — the FamilySearch v7.0.18 spec's own worked example for the `HUSB` structure
 
 Per `FAMILY_RECORD`
 (<https://gedcom.io/specifications/FamilySearchGEDCOMv7.html#FAMILY_RECORD>),
-`HUSB` and `WIFE` each have cardinality `{0:1}` within a `FAM` record.
-`invalid-family.ged` has two `HUSB` structures, exceeding that cardinality.
-(A real family with more than two partners should use additional `FAM`
-records or `ASSO`, per the same section — not extra `HUSB`/`WIFE` lines.)
+`HUSB` and `WIFE` each have cardinality `{0:1}` **as direct children of a
+`FAM` record**. `invalid-family.ged` has two direct `HUSB` structures,
+exceeding that cardinality. (A real family with more than two partners
+should use additional `FAM` records or `ASSO`, per the same section — not
+extra `HUSB`/`WIFE` lines.)
+
+`HUSB`/`WIFE` also appear, nested one level deeper, as an unrelated
+FAMILY_EVENT age-at-event role slot (e.g. under `MARR`) — this is
+spec-legal and not subject to the `{0:1}` cardinality above.
+`valid-fam-event-roles.ged` reproduces the spec's own `HUSB` structure
+example verbatim to prove the linter does not false-fail it.
 
 ## BCG GPS element 2 — complete, accurate citation
 

@@ -23,8 +23,12 @@
  *                                "Jurisdiction order heuristic" note in
  *                                scripts/README.md for exactly what this can
  *                                and cannot catch.
- *   4. fam-cardinality        — a FAM record has at most one HUSB and at most
- *                                one WIFE (#FAMILY_RECORD, cardinality {0:1}).
+ *   4. fam-cardinality        — a FAM record has at most one *direct* HUSB
+ *                                child and at most one direct WIFE child
+ *                                (#FAMILY_RECORD, cardinality {0:1}). Does
+ *                                NOT count the unrelated, spec-legal
+ *                                event-level HUSB/WIFE age-at-event slots
+ *                                nested under a FAMILY_EVENT (e.g. `MARR`).
  *
  * Deliberately NOT checked: BCG GPS "reasonably exhaustive research" or any
  * other GPS element — that is a research-judgment call, not something a
@@ -121,6 +125,16 @@ function checkNameSlashGrammar(parsed) {
   return errors;
 }
 
+// Only a FAM record's *direct* (level+1) HUSB/WIFE children are the
+// FAMILY_RECORD "g7:FAM-HUSB" / "g7:FAM-WIFE" spouse pointers this
+// cardinality rule constrains. HUSB/WIFE also appear, deeper-nested, as
+// FAMILY_EVENT age-at-event role slots (e.g. under `MARR`) — a completely
+// different structure ("g7:HUSB"/"g7:WIFE" under FAMILY_EVENT_STRUCTURE)
+// that is spec-legal to repeat once per event and must NOT be counted here.
+// Official spec example (HUSB tag file, FamilySearch GEDCOM v7.0.18):
+//   0 @F1@ FAM / 1 HUSB @I1@ / 1 WIFE @I2@ / 1 MARR / 2 HUSB / 3 AGE 32y
+// — exactly one FAM-level HUSB, plus one nested event-level HUSB carrying an
+// AGE; only the former is a FAM-HUSB pointer.
 function checkFamCardinality(parsed) {
   const errors = [];
   for (let i = 0; i < parsed.length; i++) {
@@ -128,15 +142,18 @@ function checkFamCardinality(parsed) {
     if (!(p.level === 0 && p.tag === 'FAM')) continue;
     const counts = { HUSB: 0, WIFE: 0 };
     let j = i + 1;
-    while (j < parsed.length && parsed[j].level > 0) {
-      const tag = parsed[j].tag;
-      if (tag === 'HUSB' || tag === 'WIFE') {
-        counts[tag] += 1;
-        if (counts[tag] > 1) {
+    while (j < parsed.length && parsed[j].level > p.level) {
+      const child = parsed[j];
+      if (
+        child.level === p.level + 1 &&
+        (child.tag === 'HUSB' || child.tag === 'WIFE')
+      ) {
+        counts[child.tag] += 1;
+        if (counts[child.tag] > 1) {
           errors.push({
-            line: parsed[j].lineNo,
+            line: child.lineNo,
             rule: RULES.FAM_CARDINALITY,
-            message: `FAM record ${p.xref || '(no xref)'} has ${counts[tag]} ${tag} structures; FAMILY_RECORD caps ${tag} at cardinality {0:1} (${GEDCOM_CITATION}).`,
+            message: `FAM record ${p.xref || '(no xref)'} has ${counts[child.tag]} direct ${child.tag} structures; FAMILY_RECORD caps ${child.tag} at cardinality {0:1} (${GEDCOM_CITATION}). (Nested FAMILY_EVENT-level HUSB/WIFE age-at-event slots, e.g. under MARR, are a different structure and are not counted.)`,
           });
         }
       }

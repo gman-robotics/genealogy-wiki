@@ -83,13 +83,18 @@ Massachusetts, USA"` in `agent/schema.md`'s example) — consistent with
 
 Spec section: [`FAMILY_RECORD`](https://gedcom.io/specifications/FamilySearchGEDCOMv7.html#FAMILY_RECORD)
 
-- A `FAM` record has at most **one** `HUSB` (`{0:1}`) and at most **one**
-  `WIFE` (`{0:1}`), plus any number of `CHIL` (`{0:M}`).
+- A `FAM` record has at most **one** direct `HUSB` (`{0:1}`) and at most
+  **one** direct `WIFE` (`{0:1}`), plus any number of `CHIL` (`{0:M}`).
 - The spec is explicit that `HUSB` / `WIFE` are role labels, not a
   declaration of sex or gender: "Sex, gender, titles, and roles of partners
   should not be inferred based on the partner that the `HUSB` or `WIFE`
   structure points to." Families with more than two partners use multiple
   `FAM` records or `ASSO`, not extra `HUSB`/`WIFE` lines.
+- **Not the same structure:** `HUSB`/`WIFE` also appear, nested one level
+  deeper, inside a `FAMILY_EVENT` (e.g. `MARR`) as an age-at-event role
+  slot — the spec's own example is `1 HUSB @I1@` / `1 WIFE @I2@` / `1 MARR`
+  / `2 HUSB` / `3 AGE 32y`. That nested pair is unrelated to the `{0:1}`
+  cardinality above and may legally appear once per event.
 
 This template's bidirectional `parents` / `spouses` / `children` ID-list
 convention (`agent/conventions.md`, "Relationships") is the Markdown
