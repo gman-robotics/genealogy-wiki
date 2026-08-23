@@ -29,8 +29,12 @@ cited or implied.
 
 ## Out of scope for this wave
 
-- Any validator, linter, or tool that *enforces* these standards — that is
-  wave **W2** ("validate"), not yet implemented.
+- A validator/linter that *enforces* these standards was wave **W2**
+  ("validate"), implemented per [issue #8](https://github.com/gman-robotics/genealogy-wiki/issues/8)
+  in [`scripts/`](../../scripts/README.md). It runs on the fixtures below
+  and, going forward, on any other `.ged` file in the repo. It checks
+  GEDCOM structure only — it does not judge BCG GPS "reasonably exhaustive
+  research" or any other GPS element.
 - GEDCOM **export** — that is wave **W3**.
 - Web UI / tree visualization / agent message surface — that is wave **W4**
   ([issue #5](https://github.com/gman-robotics/genealogy-wiki/issues/5)), explicitly not built here.
@@ -46,6 +50,7 @@ cited or implied.
 | [`gedcom.md`](gedcom.md) | GEDCOM 7.0.18 citations + the structural rules for `NAME`, `PLAC`, and `FAM` this template relies on |
 | [`gps.md`](gps.md) | BCG Genealogical Proof Standard citation + how its five elements map to `confidence` / `research_status` / `sources` in `agent/schema.md` |
 | [`fixtures/`](fixtures/) | Tiny, synthetic (fictional/dead only) valid vs. invalid snippets that demonstrate each cited rule |
+| [`../../scripts/`](../../scripts/README.md) | Wave **W2** GEDCOM linter that enforces the GEDCOM rules above against `fixtures/` and any other `.ged` file in the repo |
 
 ## How this relates to `agent/schema.md` and `agent/conventions.md`
 
