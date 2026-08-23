@@ -1,4 +1,4 @@
-# W1 Fixtures — Valid vs. Invalid, Against Cited Standards
+# W1/W2 Fixtures — Valid vs. Invalid, Against Cited Standards
 
 All people, places, and repositories in these fixtures are **synthetic**:
 either fictional (surname "Thistledown", places "Rivertown" / "Fiction
@@ -39,9 +39,11 @@ syntactically well-formed `List:Text` payload, so a grammar-only GEDCOM
 parser will accept it without complaint. Unlike `invalid-name.ged` (fails
 the `PersonalName` grammar itself) and `invalid-family.ged` (fails a
 structural cardinality rule), this fixture fails a **semantic / ordering
-rule**, not the file grammar. Any future wave-W2 validator needs a
-dedicated jurisdiction-order check to catch this case — a generic GEDCOM
-parser will not reject it.
+rule**, not the file grammar. A generic GEDCOM parser will not reject it —
+catching this case requires the dedicated jurisdiction-order check the
+wave-W2 linter added; see [`scripts/README.md`](../../../scripts/README.md#jurisdiction-order-heuristic--how-it-works-and-what-it-cant-catch)
+for exactly how (and how it can't rely on a real-world gazetteer, since
+these place names are intentionally fictional).
 
 ## GEDCOM family structure — `FAMILY_RECORD`
 
@@ -63,9 +65,41 @@ records or `ASSO`, per the same section — not extra `HUSB`/`WIFE` lines.)
 See [`../gps.md`](../gps.md) for the citation and the mapping of this
 element to `sources/*.md` in `agent/schema.md`.
 
+## GEDCOM tag — invented / non-7.0.18 tags
+
+- **Valid**: [`valid-extension-tag.ged`](valid-extension-tag.ged) — a
+  documented `_SKYPEID` extension tag, declared via `SCHMA`/`TAG`
+- **Invalid**: [`invalid-tag.ged`](invalid-tag.ged) — `1 FAKETAG ...`, a tag
+  that is neither a standard GEDCOM 7.0.18 tag nor a valid extension tag
+
+Per the `Tag` grammar
+(<https://gedcom.io/specifications/FamilySearchGEDCOMv7.html#lines>):
+
+```abnf
+Tag     = stdTag / extTag
+stdTag  = ucletter *tagchar
+extTag  = underscore 1*tagchar
+```
+
+a tag is either one of the standard tags enumerated in the spec's structure
+registry, or begins with `_` (an extension tag). `FAKETAG` in
+`invalid-tag.ged` matches neither: it is not in the standard tag list
+(`scripts/gedcom-v7-tags.json`, extracted from the "standard tag" field of
+every structure definition in the published spec) and does not start with
+`_`. `_SKYPEID` in `valid-extension-tag.ged` is a legitimate,
+spec-sanctioned extension tag and must **not** be flagged as invented.
+
 ## Regenerating / extending
 
-These are read-only reference fixtures for wave **W1**. Wave **W2**
-("validate," per [issue #6](https://github.com/gman-robotics/genealogy-wiki/issues/6))
-is expected to write an actual parser/linter that consumes files like these
-as test cases — this wave intentionally does not build that tool.
+The four `valid.ged` / `invalid-name.ged` / `invalid-place-order.ged` /
+`invalid-family.ged` / `valid-citation.md` / `invalid-citation.md` fixtures
+above are the original, read-only reference fixtures from wave **W1**.
+`invalid-tag.ged` and `valid-extension-tag.ged` were added in wave **W2**
+([issue #8](https://github.com/gman-robotics/genealogy-wiki/issues/8)) to
+cover the "invented tag" rule, which had no W1 fixture. Wave W2 also added
+the actual parser/linter these fixtures are test cases for:
+[`scripts/lint-gedcom.js`](../../../scripts/lint-gedcom.js), proven against
+every fixture in this directory by
+[`scripts/lint-fixtures.test.js`](../../../scripts/lint-fixtures.test.js)
+(run via `npm test`). See [`scripts/README.md`](../../../scripts/README.md)
+for what the linter does and does not check.
