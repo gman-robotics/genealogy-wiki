@@ -15,9 +15,9 @@ cites the published spec directly — nothing here is an invented tag or rule:
 | Rule | What fails | Spec grounding |
 |---|---|---|
 | `invented-tag` | Any line tag that is neither a standard GEDCOM 7.0.18 tag (`scripts/gedcom-v7-tags.json`) nor a valid `_`-prefixed extension tag | `Tag = stdTag / extTag` (`#lines`) |
-| `name-slash-grammar` | A `NAME` payload with an odd slash count (e.g. exactly 1) | `PersonalName` grammar (`#PERSONAL_NAME_STRUCTURE`): 0 or exactly 2 slashes |
+| `name-slash-grammar` | A `NAME` payload **directly under an `INDI` record** with an odd slash count (e.g. exactly 1). `NAME` under any other record (`REPO`, `SUBM`, ...) is a plain string and is never checked by this rule | `PersonalName` grammar (`#PERSONAL_NAME_STRUCTURE`, which only governs `g7:INDI-NAME`): 0 or exactly 2 slashes |
 | `plac-jurisdiction-order` | A `PLAC` payload whose jurisdiction order contradicts the majority order established across the files linted together plus a standing baseline (see below) | `PLACE_STRUCTURE`'s "ordered from lowest to highest jurisdiction" |
-| `fam-cardinality` | A `FAM` record with more than one `HUSB` or more than one `WIFE` | `FAMILY_RECORD`: `HUSB`/`WIFE` cardinality `{0:1}` |
+| `fam-cardinality` | A `FAM` record with more than one **direct** `HUSB` child or more than one direct `WIFE` child. Nested `FAMILY_EVENT`-level `HUSB`/`WIFE` age-at-event slots (e.g. `1 MARR` / `2 HUSB` / `3 AGE 32y`, the spec's own example) are a different structure and are never counted | `FAMILY_RECORD`: `HUSB`/`WIFE` cardinality `{0:1}` on the `FAM` record itself |
 
 Explicitly **out of scope** (per issue #8's "Not this ticket" list): BCG GPS
 "reasonably exhaustive research" or any other GPS element. That is a
@@ -81,7 +81,8 @@ still linted by `npm run lint:gedcom`, not silently excluded.
 
 ```bash
 # Prove the linter against every W1/W2 fixture (valid pass, invalid fail
-# for the documented reason) — this is what CI runs:
+# for the documented reason, and the on-disk fixture set matches what's
+# tested) — this is what CI runs:
 npm test
 
 # Strictly lint real .ged files in the repo (skips agent/standards/fixtures/
@@ -112,7 +113,9 @@ otherwise, so both scripts are CI-friendly as-is (see
   and review its output before committing.
 - [`lint-gedcom.js`](lint-gedcom.js) — the linter library + CLI.
 - [`lint-fixtures.test.js`](lint-fixtures.test.js) — asserts every fixture in
-  `agent/standards/fixtures/` behaves exactly as documented, and that
+  `agent/standards/fixtures/` behaves exactly as documented, that the
+  on-disk `.ged` fixture set exactly matches what's tested (so a newly added
+  fixture can't silently sit outside `npm test`'s coverage), and that
   `invalid-place-order.ged` still fails when linted in isolation via the
   same `lintPaths` function the CLI uses.
 
