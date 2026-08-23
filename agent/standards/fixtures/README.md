@@ -109,15 +109,25 @@ spec-sanctioned extension tag and must **not** be flagged as invented.
 
 ## Regenerating / extending
 
-The four `valid.ged` / `invalid-name.ged` / `invalid-place-order.ged` /
+The six `valid.ged` / `invalid-name.ged` / `invalid-place-order.ged` /
 `invalid-family.ged` / `valid-citation.md` / `invalid-citation.md` fixtures
 above are the original, read-only reference fixtures from wave **W1**.
-`invalid-tag.ged` and `valid-extension-tag.ged` were added in wave **W2**
-([issue #8](https://github.com/gman-robotics/genealogy-wiki/issues/8)) to
-cover the "invented tag" rule, which had no W1 fixture. Wave W2 also added
-the actual parser/linter these fixtures are test cases for:
-[`scripts/lint-gedcom.js`](../../../scripts/lint-gedcom.js), proven against
-every fixture in this directory by
+Wave **W2** ([issue #8](https://github.com/gman-robotics/genealogy-wiki/issues/8))
+added the actual parser/linter these fixtures are test cases for —
+[`scripts/lint-gedcom.js`](../../../scripts/lint-gedcom.js) — plus four more
+`.ged` fixtures to close gaps found in review:
+`invalid-tag.ged` / `valid-extension-tag.ged` (the "invented tag" rule,
+which had no W1 fixture), `valid-fam-event-roles.ged` (proves spec-legal
+nested `FAMILY_EVENT`-level `HUSB`/`WIFE` age roles don't false-fail
+`fam-cardinality`), and `valid-repo-name.ged` (proves a `REPO` record's
+`NAME` isn't wrongly held to the `INDI`-only `PersonalName` slash grammar).
+
+Every fixture in this directory is proven against
+[`scripts/lint-gedcom.js`](../../../scripts/lint-gedcom.js) by
 [`scripts/lint-fixtures.test.js`](../../../scripts/lint-fixtures.test.js)
-(run via `npm test`). See [`scripts/README.md`](../../../scripts/README.md)
-for what the linter does and does not check.
+(run via `npm test`), which also asserts the on-disk `.ged` set here exactly
+matches what it tests — so adding a new `.ged` fixture without also adding
+it to `lint-fixtures.test.js`'s `EXPECTATIONS` map fails the test suite
+loudly instead of silently going unchecked. See
+[`scripts/README.md`](../../../scripts/README.md) for what the linter does
+and does not check.

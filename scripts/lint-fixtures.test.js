@@ -37,6 +37,24 @@ const EXPECTATIONS = {
   'invalid-tag.ged': RULES.INVENTED_TAG,
 };
 
+// Every *.ged file on disk in the fixtures dir must be listed in
+// EXPECTATIONS (and vice versa) — otherwise a newly-added fixture would
+// silently sit outside `npm test`'s proof instead of failing loudly.
+function assertFixtureSetMatchesExpectations() {
+  const onDisk = fs
+    .readdirSync(FIXTURES_DIR)
+    .filter((name) => name.toLowerCase().endsWith('.ged'))
+    .sort();
+  const expected = Object.keys(EXPECTATIONS).sort();
+  assert.deepStrictEqual(
+    onDisk,
+    expected,
+    `agent/standards/fixtures/*.ged on disk (${JSON.stringify(onDisk)}) does not match ` +
+      `scripts/lint-fixtures.test.js's EXPECTATIONS (${JSON.stringify(expected)}). ` +
+      `Add every new/removed .ged fixture to EXPECTATIONS so npm test actually covers it.`
+  );
+}
+
 function loadFixtureEntries() {
   return Object.keys(EXPECTATIONS).map((name) => ({
     filePath: path.join(FIXTURES_DIR, name),
@@ -66,11 +84,19 @@ function assertIsolatedInvertedPlaceStillFails() {
 }
 
 function run() {
-  const entries = loadFixtureEntries();
-  const results = lintCorpus(entries);
-
   let failures = 0;
   console.log('GEDCOM fixture proof (agent/standards/fixtures/*.ged):\n');
+
+  try {
+    assertFixtureSetMatchesExpectations();
+    console.log('  PASS  on-disk *.ged fixtures exactly match EXPECTATIONS');
+  } catch (err) {
+    failures += 1;
+    console.error(`  FAIL  fixture-set completeness — ${err.message}`);
+  }
+
+  const entries = loadFixtureEntries();
+  const results = lintCorpus(entries);
 
   for (const [name, expectedRule] of Object.entries(EXPECTATIONS)) {
     const filePath = path.join(FIXTURES_DIR, name);
