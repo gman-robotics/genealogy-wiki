@@ -19,10 +19,12 @@
       (<code>agent/schema.md</code>) by
       <code>scripts/generate-mermaid-tree.js</code>. Open this file directly
       in a browser (double-click, or <code>file://</code>) — no local
-      server, no build step, no API keys. The Mermaid rendering
-      <em>library</em> loads from a CDN purely to draw the diagram as SVG;
-      this page has no chat box, no in-page model, and does not call any
-      LLM.
+      server, no build step, no API keys. Rendering the diagram still needs
+      network access once: the Mermaid rendering <em>library</em> loads
+      from a CDN purely to draw the flowchart text below as an SVG (without
+      it, this page still opens, it just shows the raw flowchart text
+      instead of the diagram). This page has no chat box, no in-page
+      model, and does not call any LLM.
     </p>
       <p class="note">Rendered from this repository's own <code>individuals/</code> Markdown tree. Currently a single placeholder individual (<code>I0001</code>, no recorded relationships) — the diagram will grow automatically as real, sourced people are added.</p>
     <pre class="mermaid">

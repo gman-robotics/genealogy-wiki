@@ -33,13 +33,20 @@ so they can't silently drift from `individuals/`.
 - **`.md`** — that same source wrapped in a fenced ` ```mermaid ` code
   block. **GitHub renders this natively** — open the file in the GitHub UI
   and the diagram appears inline, no extra step required.
-- **`.html`** — a small, self-contained static HTML page. **Open it
-  directly as a local file** (double-click it, or open its `file://` path
-  in any browser) — there is no local server to start and no build step.
-  The page loads the Mermaid *rendering library* from a CDN
-  (`cdn.jsdelivr.net`, via the exact usage Mermaid's own docs recommend)
-  purely to turn the flowchart text into an SVG in the browser; that is a
-  one-time library fetch, not an API call, and needs no key or account.
+- **`.html`** — a small static HTML page. **Open it directly as a local
+  file** (double-click it, or open its `file://` path in any browser) —
+  there is no local server to start and no build step. It is **not**
+  offline-safe, though: the page loads the Mermaid *rendering library*
+  from a CDN (`cdn.jsdelivr.net`, via the exact usage Mermaid's own docs
+  recommend) purely to turn the flowchart text into an SVG in the browser.
+  That is a one-time library fetch, not an API call, and needs no key or
+  account — but with no network reachable to `cdn.jsdelivr.net`, the page
+  still opens, it just shows the raw flowchart text instead of drawing the
+  diagram. Vendoring a pinned copy of the library under this directory
+  would make `.html` offline-safe too; that has not been done (flagged in
+  the [PR #11](https://github.com/gman-robotics/genealogy-wiki/pull/11)
+  review). `.mmd` and `.md` have no such dependency and are fully
+  offline-safe.
 
 ## What this explicitly is **not** (issue #6's W4 lock)
 

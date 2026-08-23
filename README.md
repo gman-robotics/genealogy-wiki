@@ -130,7 +130,9 @@ npm run tree:diagrams   # regenerate tree/diagrams/*.{mmd,md,html} from individu
 
 - Open `tree/diagrams/*.md` on GitHub for a natively-rendered diagram, or
   `tree/diagrams/*.html` directly as a local file in any browser — no
-  local server, no build step, no API keys.
+  local server, no build step, no API keys. `.html` still needs network
+  access once to draw the SVG (it loads the Mermaid rendering library from
+  a CDN); `.mmd`/`.md` have no such dependency and are fully offline-safe.
 - These pages are read-only, static diagrams. There is no chat box, no
   in-page model, and no live agent widget here. To ask the project's agent
   a question about this tree, message it through its normal (separate,

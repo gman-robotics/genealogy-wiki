@@ -200,9 +200,10 @@ conventions already documented in
 (name + birth–death year labels, "Living" instead of dates for
 `living: true` people, dashed spouse edges, male/female/living `classDef`
 styling). Three output formats — raw Mermaid source (`.mmd`), a
-GitHub-renderable Markdown wrapper (`.md`), and a self-contained static
-HTML viewer (`.html`) that loads the Mermaid *rendering library* from a CDN
-purely to draw the SVG.
+GitHub-renderable Markdown wrapper (`.md`), both fully offline-safe, and a
+static HTML viewer (`.html`) that loads the Mermaid *rendering library*
+from a CDN purely to draw the SVG — that one CDN fetch means `.html` is
+*not* offline-safe (see `tree/diagrams/README.md`).
 
 ```bash
 # Regenerate every committed diagram under tree/diagrams/ (also runnable as

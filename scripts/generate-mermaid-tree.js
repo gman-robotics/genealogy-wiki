@@ -14,17 +14,27 @@
  * loader rather than re-parsing the same frontmatter with a second
  * hand-rolled YAML parser.
  *
- * Three output formats, all static and offline-safe (no local server, no
- * API keys, no in-page chat/model):
- *   - `mmd`  — raw Mermaid flowchart source text.
+ * Three output formats, none with a local server, API keys, or in-page
+ * chat/model — but only two of the three are actually offline-safe
+ * (should-fix, PR #11 review: this header previously claimed all three
+ * were "offline-safe", which the `html` format is not):
+ *   - `mmd`  — raw Mermaid flowchart source text. Fully offline; no network
+ *              of any kind.
  *   - `md`   — that same source wrapped in a fenced ```mermaid block inside
- *              a Markdown file, which GitHub renders natively.
- *   - `html` — a self-contained static HTML page that loads the Mermaid
- *              *library* from a CDN `<script type="module">` import (per
- *              Mermaid's own documented CDN usage) purely to draw the SVG in
- *              the browser. This is a rendering library, not a model or an
- *              API — no key, no account, no network call other than
- *              fetching that one script the first time the page is opened.
+ *              a Markdown file, which GitHub renders natively. Fully
+ *              offline as a file; GitHub's own rendering happens server/
+ *              client-side once uploaded, same as any other Markdown.
+ *   - `html` — a static HTML page that loads the Mermaid *library* from a
+ *              CDN `<script type="module">` import (per Mermaid's own
+ *              documented CDN usage) purely to draw the SVG in the browser.
+ *              This is a rendering library, not a model or an API — no key,
+ *              no account required — but it is NOT offline-safe: without
+ *              network access to `cdn.jsdelivr.net` the page opens fine but
+ *              never draws the diagram (raw flowchart text is visible
+ *              instead). Vendoring a pinned copy of the library under
+ *              tree/diagrams/ would make this offline-safe too; that has
+ *              not been done (see tree/diagrams/README.md and the
+ *              MERMAID_CDN_ESM constant below).
  *
  * Deliberately NOT here (out of this wave's locked scope, issue #6's W4
  * note): no chat box, no in-page LLM, no local server with keys. "Message
@@ -41,6 +51,11 @@ const path = require('path');
 const { loadIndividuals, idSortKey } = require('./export-gedcom.js');
 
 const ROOT = path.join(__dirname, '..');
+// Floating major-version pin: a future 11.x release could change rendering
+// (or break it) while npm test still passes, since the test suite only
+// string-matches the HTML source rather than actually rendering it. This is
+// also the one network dependency that makes the `html` format not
+// offline-safe — see the file header comment above.
 const MERMAID_CDN_ESM = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
 
 // ---------------------------------------------------------------------------
@@ -371,10 +386,12 @@ function wrapAsHtml(mermaidText, { title = 'Family Tree', description = '' } = {
       (<code>agent/schema.md</code>) by
       <code>scripts/generate-mermaid-tree.js</code>. Open this file directly
       in a browser (double-click, or <code>file://</code>) — no local
-      server, no build step, no API keys. The Mermaid rendering
-      <em>library</em> loads from a CDN purely to draw the diagram as SVG;
-      this page has no chat box, no in-page model, and does not call any
-      LLM.
+      server, no build step, no API keys. Rendering the diagram still needs
+      network access once: the Mermaid rendering <em>library</em> loads
+      from a CDN purely to draw the flowchart text below as an SVG (without
+      it, this page still opens, it just shows the raw flowchart text
+      instead of the diagram). This page has no chat box, no in-page
+      model, and does not call any LLM.
     </p>${descHtml}
     <pre class="mermaid">
 ${mermaidText.trimEnd()}
