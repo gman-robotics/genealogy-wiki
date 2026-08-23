@@ -16,7 +16,7 @@ cites the published spec directly — nothing here is an invented tag or rule:
 |---|---|---|
 | `invented-tag` | Any line tag that is neither a standard GEDCOM 7.0.18 tag (`scripts/gedcom-v7-tags.json`) nor a valid `_`-prefixed extension tag | `Tag = stdTag / extTag` (`#lines`) |
 | `name-slash-grammar` | A `NAME` payload with an odd slash count (e.g. exactly 1) | `PersonalName` grammar (`#PERSONAL_NAME_STRUCTURE`): 0 or exactly 2 slashes |
-| `plac-jurisdiction-order` | A `PLAC` payload whose jurisdiction order contradicts the majority order established elsewhere in the files linted together | `PLACE_STRUCTURE`'s "ordered from lowest to highest jurisdiction" |
+| `plac-jurisdiction-order` | A `PLAC` payload whose jurisdiction order contradicts the majority order established across the files linted together plus a standing baseline (see below) | `PLACE_STRUCTURE`'s "ordered from lowest to highest jurisdiction" |
 | `fam-cardinality` | A `FAM` record with more than one `HUSB` or more than one `WIFE` | `FAMILY_RECORD`: `HUSB`/`WIFE` cardinality `{0:1}` |
 
 Explicitly **out of scope** (per issue #8's "Not this ticket" list): BCG GPS
@@ -40,20 +40,37 @@ would not help, and would be the wrong tool anyway once real (but still
 non-famous) place names show up in a real family tree.
 
 Instead, `lint-gedcom.js` looks at every `PLAC` line across **all files
-linted together in the same run** and tallies, for every adjacent pair of
-jurisdiction components, which order (`A` inside `B`, or `B` inside `A`) is
-seen more often. A given line is only flagged when its order is a *strict
-minority* against that same-run consensus. This is enough to correctly
-separate `valid.ged` (two internally-consistent `PLAC` lines sharing
-`Fiction County, Elsewhere` as their outer jurisdictions) from
-`invalid-place-order.ged` (the same three names, reversed) when both are
-linted in one run — see `scripts/lint-fixtures.test.js`.
+linted together in the same run, plus a standing baseline**, and tallies,
+for every adjacent pair of jurisdiction components, which order (`A` inside
+`B`, or `B` inside `A`) is seen more often. A given line is only flagged
+when its order is a *strict minority* against that combined consensus. This
+is enough to correctly separate `valid.ged` (two internally-consistent
+`PLAC` lines sharing `Fiction County, Elsewhere` as their outer
+jurisdictions) from `invalid-place-order.ged` (the same three names,
+reversed) when both are linted in one run — see
+`scripts/lint-fixtures.test.js`.
 
-**Limitation:** an isolated file with no corroborating overlap elsewhere in
-the same run cannot be checked this way (there's nothing to contradict) and
-will pass silently. This is a deliberate scope limit, not a bug — treat this
-rule as "catches internally-inconsistent jurisdiction ordering across the
-corpus," not "verifies real-world geography."
+**The standing baseline:** every run — including linting a single file on
+its own via `npm run lint:gedcom` or `node scripts/lint-gedcom.js
+some/file.ged` — unconditionally folds in the jurisdiction pairs from this
+repo's own canonical `agent/standards/fixtures/valid.ged` (which
+`lint-fixtures.test.js` already proves is error-free) *before* voting. This
+means an isolated file no longer needs `valid.ged` passed alongside it in
+the same command to be checked: `node scripts/lint-gedcom.js
+agent/standards/fixtures/invalid-place-order.ged` on its own now fails
+`plac-jurisdiction-order`, and so would any later real `.ged` anywhere in
+the repo that reuses (or contradicts) one of the baseline's jurisdiction
+pairs — see `scripts/lint-fixtures.test.js`'s
+`assertIsolatedInvertedPlaceStillFails` for the exact proof, run through
+`lintPaths`, the same function the CLI uses.
+
+**Remaining limitation:** a jurisdiction pair that appears in neither the
+baseline nor anywhere else in the current run still cannot be checked (there
+is nothing to contradict, and there is still no real-world gazetteer). This
+is a deliberate scope limit, not a bug — treat this rule as "catches
+jurisdiction ordering that contradicts this project's own established,
+spec-conformant examples or the rest of the corpus," not "verifies
+real-world geography."
 
 ## Usage
 
@@ -83,7 +100,9 @@ otherwise, so both scripts are CI-friendly as-is (see
   `citation` / `source` fields). Do not hand-edit or add invented tags here.
 - [`lint-gedcom.js`](lint-gedcom.js) — the linter library + CLI.
 - [`lint-fixtures.test.js`](lint-fixtures.test.js) — asserts every fixture in
-  `agent/standards/fixtures/` behaves exactly as documented.
+  `agent/standards/fixtures/` behaves exactly as documented, and that
+  `invalid-place-order.ged` still fails when linted in isolation via the
+  same `lintPaths` function the CLI uses.
 
 ## Not in this wave
 

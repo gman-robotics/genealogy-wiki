@@ -21,8 +21,12 @@
  *                                *semantic* rule: a plain grammar parser accepts
  *                                any comma list, so this linter instead checks
  *                                each adjacent jurisdiction pair against the
- *                                majority order already established elsewhere
- *                                in the files being linted together. See the
+ *                                majority order established across the files
+ *                                being linted together *plus* a standing
+ *                                baseline seeded from this repo's own
+ *                                agent/standards/fixtures/valid.ged (so a
+ *                                single isolated file is still checked, not
+ *                                just files bundled alongside a peer). See the
  *                                "Jurisdiction order heuristic" note in
  *                                scripts/README.md for exactly what this can
  *                                and cannot catch.
@@ -190,11 +194,13 @@ function splitPlaceComponents(value) {
 // in isolation (any comma list "parses"). Instead of a real-world gazetteer
 // (which would misfire on fixtures that deliberately use fictional place
 // names), this collects every adjacent jurisdiction pair (A immediately
-// inside B) across ALL files being linted in this run and lets the majority
+// inside B) across ALL files being linted in this run *plus* a standing
+// baseline (see loadBaselinePlaceVotes below) and lets the majority
 // establish the "true" smallest->largest direction for that pair. Any PLAC
-// line whose adjacent pair contradicts a *strict* majority elsewhere in the
-// run is flagged. See scripts/README.md for this heuristic's limitations
-// (an isolated file with no corroborating overlap will not be caught).
+// line whose adjacent pair contradicts a *strict* majority is flagged. See
+// scripts/README.md for this heuristic's remaining limitations (a
+// jurisdiction pair with no corroborating evidence anywhere, in-run or in
+// the baseline, still cannot be caught without a gazetteer).
 function collectPlaceLines(files) {
   const placeLines = [];
   for (const file of files) {
@@ -206,6 +212,52 @@ function collectPlaceLines(files) {
     }
   }
   return placeLines;
+}
+
+// Canonical, spec-conformant reference fixture used to seed a *standing*
+// jurisdiction-order baseline (see loadBaselinePlaceVotes) — not merely
+// "another file in this run." Kept separate from the fixtures the CLI is
+// asked to lint, and from lint-fixtures.test.js's own corpus (which already
+// includes this file directly and is unaffected by the extra seeding).
+const BASELINE_FIXTURE_PATH = path.join(
+  __dirname,
+  '..',
+  'agent',
+  'standards',
+  'fixtures',
+  'valid.ged'
+);
+
+let cachedBaselinePlaceLines = null;
+
+// The jurisdiction-order heuristic previously only worked when a later file
+// was linted *in the same run* as a peer that already established the
+// correct order (e.g. valid.ged) — so an isolated inverted PLAC file linted
+// on its own (the actual `npm run lint:gedcom` / CLI path) had nothing to
+// contradict and passed silently. To fix that without a real-world
+// gazetteer, every run also loads this fixed, spec-conformant baseline —
+// the project's own canonical valid.ged fixture, which is proven
+// error-free by lint-fixtures.test.js — and folds its jurisdiction pairs
+// into the vote tally *unconditionally*, so a single isolated file reusing
+// (or contradicting) one of those established pairs is still checked
+// without needing valid.ged passed alongside it on the command line. This
+// remains a heuristic: a jurisdiction pair absent from both the baseline
+// and the current run still cannot be verified (see scripts/README.md).
+function loadBaselinePlaceVotes() {
+  if (cachedBaselinePlaceLines !== null) return cachedBaselinePlaceLines;
+  try {
+    const text = fs.readFileSync(BASELINE_FIXTURE_PATH, 'utf8');
+    const { parsed } = parseGedcom(text);
+    cachedBaselinePlaceLines = collectPlaceLines([
+      { parsed, filePath: BASELINE_FIXTURE_PATH },
+    ]);
+  } catch (err) {
+    // The baseline fixture is part of this repo; if it's ever missing
+    // (e.g. this module is vendored elsewhere without it), degrade to the
+    // pre-existing in-run-only heuristic rather than crashing the linter.
+    cachedBaselinePlaceLines = [];
+  }
+  return cachedBaselinePlaceLines;
 }
 
 function buildJurisdictionVotes(placeLines) {
@@ -268,7 +320,11 @@ function lintCorpus(fileEntries) {
   });
 
   const placeLines = collectPlaceLines(files);
-  const votes = buildJurisdictionVotes(placeLines);
+  // Votes include this run's own PLAC lines plus the standing baseline
+  // (see loadBaselinePlaceVotes); the baseline itself is never added to
+  // `files`/`results`, so it never appears in the report or is treated as
+  // "linted" — it only contributes votes.
+  const votes = buildJurisdictionVotes([...placeLines, ...loadBaselinePlaceVotes()]);
 
   const results = new Map();
   for (const file of files) {

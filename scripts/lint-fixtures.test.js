@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const { lintCorpus, RULES } = require('./lint-gedcom');
+const { lintCorpus, lintPaths, RULES } = require('./lint-gedcom');
 
 const FIXTURES_DIR = path.join(__dirname, '..', 'agent', 'standards', 'fixtures');
 
@@ -42,6 +42,27 @@ function loadFixtureEntries() {
     filePath: path.join(FIXTURES_DIR, name),
     text: fs.readFileSync(path.join(FIXTURES_DIR, name), 'utf8'),
   }));
+}
+
+// Proves the fix for the "isolated inverted PLAC passes" gap: unlike the
+// bundled-corpus checks above (which lint every fixture together and could
+// mask the isolation gap), this calls `lintPaths` — the exact function
+// `scripts/lint-gedcom.js`'s CLI (and so `npm run lint:gedcom`) uses — on
+// *only* invalid-place-order.ged, with no other file (and in particular no
+// valid.ged) in the same invocation, and asserts it still fails.
+function assertIsolatedInvertedPlaceStillFails() {
+  const target = path.join(FIXTURES_DIR, 'invalid-place-order.ged');
+  const { results } = lintPaths([target]);
+  const { errors } = results.get(target);
+  const matching = errors.filter((e) => e.rule === RULES.PLAC_JURISDICTION_ORDER);
+  assert.ok(
+    matching.length > 0,
+    `expected invalid-place-order.ged linted in isolation (no peer files) via lintPaths ` +
+      `(the production lint:gedcom path) to still fail plac-jurisdiction-order, got: ${JSON.stringify(errors)}`
+  );
+  console.log(
+    '  PASS  invalid-place-order.ged linted alone via lintPaths (production path) still fails plac-jurisdiction-order'
+  );
 }
 
 function run() {
@@ -83,6 +104,13 @@ function run() {
       failures += 1;
       console.error(`  FAIL  ${name}  — ${err.message}`);
     }
+  }
+
+  try {
+    assertIsolatedInvertedPlaceStillFails();
+  } catch (err) {
+    failures += 1;
+    console.error(`  FAIL  invalid-place-order.ged (isolated, production path)  — ${err.message}`);
   }
 
   console.log('');
