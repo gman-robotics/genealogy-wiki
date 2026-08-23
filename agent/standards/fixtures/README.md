@@ -29,12 +29,19 @@ has exactly one, matching neither alternative in the grammar.
 ## GEDCOM place — `PLACE_STRUCTURE`
 
 - **Valid**: [`valid.ged`](valid.ged) — `2 PLAC Rivertown, Fiction County, Elsewhere` (smallest → largest jurisdiction)
-- **Invalid**: [`invalid-place.ged`](invalid-place.ged) — `2 PLAC Elsewhere, Fiction County, Rivertown` (order reversed)
+- **Semantically invalid, parse-valid**: [`invalid-place-order.ged`](invalid-place-order.ged) — `2 PLAC Elsewhere, Fiction County, Rivertown` (order reversed)
 
 Per `PLACE_STRUCTURE`
 (<https://gedcom.io/specifications/FamilySearchGEDCOMv7.html#PLACE_STRUCTURE>),
 the `PLAC` payload "shall be ordered from lowest to highest jurisdiction."
-`invalid-place.ged` reverses that order.
+`invalid-place-order.ged` reverses that order — but the line is still a
+syntactically well-formed `List:Text` payload, so a grammar-only GEDCOM
+parser will accept it without complaint. Unlike `invalid-name.ged` (fails
+the `PersonalName` grammar itself) and `invalid-family.ged` (fails a
+structural cardinality rule), this fixture fails a **semantic / ordering
+rule**, not the file grammar. Any future wave-W2 validator needs a
+dedicated jurisdiction-order check to catch this case — a generic GEDCOM
+parser will not reject it.
 
 ## GEDCOM family structure — `FAMILY_RECORD`
 

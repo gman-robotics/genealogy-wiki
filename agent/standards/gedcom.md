@@ -17,9 +17,15 @@ specification when this template's tooling reads or writes GEDCOM.
 
 **Not in scope:** GEDCOM X is a separate specification (the backend data
 model behind FamilySearch's Family Tree, linked from the same `gedcom.io`
-index page). It is not referenced or implemented here — see
-[issue #6, "Fog"](https://github.com/gman-robotics/genealogy-wiki/issues/6)
-and the hard constraint against mixing in unrequested standards.
+index page). It is not referenced or implemented here. This is outside
+this wave's locked scope: [issue #6](https://github.com/gman-robotics/genealogy-wiki/issues/6)'s
+confirmed wave order pins W1 to "GEDCOM 7.0.18 + BCG GPS" only, and its
+hard-no list is explicit that no GEDCOM tags or fake standards are to be
+invented. (Issue #6's separate "Fog" section lists unrelated, still-open
+W4/UI questions — family-repo naming, whether the UI is static HTML vs. a
+small server, and how the UI talks to the agent — and does not mention
+GEDCOM X at all; an earlier draft of this note miscited "Fog" as the
+reason. GEDCOM X remains deferred; nothing here implements it.)
 
 ## Structures this template relies on
 
