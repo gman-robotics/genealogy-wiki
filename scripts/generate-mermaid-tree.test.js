@@ -25,6 +25,10 @@
  *      `</pre><script>evil()</script>`) never appears unescaped in the
  *      generated HTML — the exact probe from the PR #11 review that found
  *      `wrapAsHtml` interpolating the Mermaid body raw.
+ *   8. A one-sided parents:/children: pair (declared on only one end) is
+ *      still unioned into an edge but also produces a disagreement
+ *      warning, matching export-gedcom.js's behavior — the PR #11 review's
+ *      "warn on disagreement" comment was previously false.
  *
  * Run via `npm test` (alongside scripts/lint-fixtures.test.js and
  * scripts/export-gedcom.test.js), and so by .github/workflows/gedcom-lint.yml
@@ -266,6 +270,20 @@ function run() {
     assert.deepStrictEqual(warnings, []);
     assert.ok(!text.includes('1990'), 'expected the birth year to never appear in the diagram label');
     assert.ok(text.includes('Living'), 'expected the "Living" label placeholder instead');
+  });
+
+  check('a one-sided parents:/children: pair is unioned into an edge AND produces a disagreement warning', () => {
+    // Children-only probe from the PR #11 review: I0001 declares I0002 as a
+    // child, but I0002's own parents: [] does not list I0001 back.
+    const { text, warnings } = buildMermaidFlowchart([
+      { id: 'I0001', name: 'Parent', gender: 'M', parents: [], children: ['I0002'], spouses: [], confidence: '', living: false },
+      { id: 'I0002', name: 'Child', gender: 'F', parents: [], children: [], spouses: [], confidence: '', living: false },
+    ]);
+    assert.ok(text.includes('I0001 --> I0002'), 'expected the one-sided edge to still be honored (union, not a drop)');
+    assert.ok(
+      warnings.some((w) => w.includes('I0001') && w.includes('I0002') && w.includes("does not list")),
+      `expected a disagreement warning about the one-sided children:/parents: pair, got: ${JSON.stringify(warnings)}`
+    );
   });
 
   check('a dangling parents:/children:/spouses: reference is skipped with a warning, not a crash', () => {

@@ -124,7 +124,13 @@ function buildLabel(indi) {
 // Edge collection — mirrors export-gedcom.js's "union both ends, warn on
 // disagreement, skip dangling references" convention
 // (agent/conventions.md "Relationships") rather than trusting only one side
-// of a parents:/children: or spouses: pair.
+// of a parents:/children: or spouses: pair. The disagreement warning below
+// (mirroring export-gedcom.js's collectParentChildEdges) was added because
+// an earlier revision of this file unioned both ends but never actually
+// warned when they disagreed — the comment claimed parity with the
+// exporter that a `children:`-only probe (parent declares a child, the
+// child's own `parents:` doesn't list them back) disproved (flagged in the
+// PR #11 review).
 // ---------------------------------------------------------------------------
 
 function collectParentChildPairs(individuals, byId, warn) {
@@ -159,6 +165,40 @@ function collectParentChildPairs(individuals, byId, warn) {
       pairs.add(`${indi.id}>${childId}`);
     }
   }
+
+  // Disagreement warnings — same shape as export-gedcom.js's
+  // collectParentChildEdges: the edge above is still honored either way
+  // (union, not a drop), but a one-sided parents:/children: pair is
+  // Markdown drift that a human should fix, not silence.
+  for (const indi of individuals) {
+    for (const childId of indi.children) {
+      if (childId === indi.id) continue; // already warned above as a self-edge
+      const child = byId.get(childId);
+      if (!child) continue; // already warned above as a dangling reference
+      if (!child.parents.includes(indi.id)) {
+        warn(
+          `Individual ${indi.id} lists child "${childId}" in its children: [] frontmatter, but ` +
+            `${childId}'s parents: [] frontmatter does not list ${indi.id} back (agent/conventions.md ` +
+            `"Relationships" requires updating both lists); honoring the children: link anyway rather ` +
+            `than silently dropping it — please fix ${childId}'s parents: [] to match.`
+        );
+      }
+    }
+    for (const parentId of indi.parents) {
+      if (parentId === indi.id) continue; // already warned above as a self-edge
+      const parent = byId.get(parentId);
+      if (!parent) continue; // already warned above as a dangling reference
+      if (!parent.children.includes(indi.id)) {
+        warn(
+          `Individual ${indi.id} lists parent "${parentId}" in its parents: [] frontmatter, but ` +
+            `${parentId}'s children: [] frontmatter does not list ${indi.id} back (agent/conventions.md ` +
+            `"Relationships" requires updating both lists); honoring the parents: link anyway rather ` +
+            `than silently dropping it — please fix ${parentId}'s children: [] to match.`
+        );
+      }
+    }
+  }
+
   return pairs;
 }
 
