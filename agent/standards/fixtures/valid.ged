@@ -1,0 +1,21 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @I1@ INDI
+1 NAME Cornelius /Thistledown/
+1 SEX M
+1 BIRT
+2 DATE 3 MAR 1801
+2 PLAC Rivertown, Fiction County, Elsewhere
+1 DEAT
+2 DATE 12 NOV 1867
+2 PLAC Farview, Fiction County, Elsewhere
+1 FAMS @F1@
+0 @I2@ INDI
+1 NAME Wilhelmina /Thistledown/
+1 SEX F
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+0 TRLR
