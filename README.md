@@ -34,7 +34,8 @@ genealogy-wiki/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
     ├── conventions.md            # Naming, IDs, confidence tiers, update rules
-    └── generate-mermaid-tree.md  # Skill: produce Mermaid diagrams for a person + N generations
+    ├── generate-mermaid-tree.md  # Skill: produce Mermaid diagrams for a person + N generations
+    └── standards/                # Agent-readable external standards (GEDCOM, BCG GPS) + fixtures
 ```
 
 ## Core Principles
@@ -53,6 +54,18 @@ genealogy-wiki/
 3. Create the first few person and source files following the schema.
 4. Point your agent (or Claude / Cursor / Hermes skill) at `agent/skill.md`.
 5. Maintain the indexes as research progresses (the agent will do most of this).
+
+## Standards
+
+This template's schema and conventions are grounded in cited, external
+genealogy standards, kept agent-readable under
+[`agent/standards/`](agent/standards/README.md):
+
+- [`agent/standards/gedcom.md`](agent/standards/gedcom.md) — GEDCOM 7.0.18 (file-format structure)
+- [`agent/standards/gps.md`](agent/standards/gps.md) — BCG Genealogical Proof Standard (evidence/research standard)
+- [`agent/standards/fixtures/`](agent/standards/fixtures/README.md) — tiny synthetic valid/invalid examples for each cited rule
+
+See [`agent/standards/README.md`](agent/standards/README.md) for scope and what is intentionally out of scope for this wave.
 
 ## Export
 

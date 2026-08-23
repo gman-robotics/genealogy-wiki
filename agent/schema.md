@@ -2,6 +2,12 @@
 
 This document defines the exact fields and structure the Family History Agent is allowed to use.
 
+> The field choices below are grounded in cited external standards — see
+> [`agent/standards/gedcom.md`](standards/gedcom.md) (GEDCOM 7.0.18: name,
+> place, and family/relationship structure) and
+> [`agent/standards/gps.md`](standards/gps.md) (BCG Genealogical Proof
+> Standard: `confidence`, `research_status`, and `sources`).
+
 ## Individual File (`individuals/Ixxxx-slug.md`)
 
 ### Required YAML Frontmatter

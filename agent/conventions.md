@@ -1,5 +1,10 @@
 # Conventions — Genealogy Wiki
 
+> See [`agent/standards/gps.md`](standards/gps.md) for the cited standard
+> behind the confidence/status/source-quality rules below, and
+> [`agent/standards/gedcom.md`](standards/gedcom.md) for the cited standard
+> behind name/place formatting and relationship structure.
+
 ## Identifiers
 
 - Individuals: `I` + zero-padded number → `I0001`, `I0002`, …
