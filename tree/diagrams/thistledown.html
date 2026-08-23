@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thistledown Fixture Tree (synthetic, wave W3 proof data)</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; color: #1a1a1a; background: #fff; }
+      h1 { font-size: 1.35rem; margin-bottom: 0.5rem; }
+      p.note { color: #555; max-width: 70ch; line-height: 1.5; }
+      pre.mermaid { background: #fafafa; padding: 1rem; border-radius: 8px; overflow: auto; }
+      code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Thistledown Fixture Tree (synthetic, wave W3 proof data)</h1>
+    <p class="note">
+      Static diagram generated from this repository's Markdown tree
+      (<code>agent/schema.md</code>) by
+      <code>scripts/generate-mermaid-tree.js</code>. Open this file directly
+      in a browser (double-click, or <code>file://</code>) — no local
+      server, no build step, no API keys. Rendering the diagram still needs
+      network access once: the Mermaid rendering <em>library</em> loads
+      from a CDN purely to draw the flowchart text below as an SVG (without
+      it, this page still opens, it just shows the raw flowchart text
+      instead of the diagram). This page has no chat box, no in-page
+      model, and does not call any LLM.
+    </p>
+      <p class="note">Synthetic fixture people (Cornelius, Wilhelmina, and Rosalind Thistledown — <code>I9001</code>-<code>I9003</code>), reused verbatim from the wave W1/W2/W3 fixtures (<code>tree/fixtures/thistledown-markdown/</code>). Not real people; do not treat as genealogical data.</p>
+    <pre class="mermaid">
+flowchart TD
+    %% Nodes
+    I9001["Cornelius Thistledown<br/>1801-1867 ?"]
+    I9002["Wilhelmina Thistledown ?"]
+    I9003["Rosalind Thistledown<br/>1825-1899 ?"]
+
+    %% Parent -> child
+    I9001 --> I9003
+    I9002 --> I9003
+
+    %% Spouses
+    I9001 -.-> I9002
+
+    %% Styling (agent/generate-mermaid-tree.md "Style Guidelines")
+    classDef male fill:#d6eaf8,stroke:#2980b9
+    classDef female fill:#f5eef8,stroke:#8e44ad
+    classDef living fill:#e8f8f5,stroke:#1abc9c
+    class I9001 male
+    class I9002,I9003 female
+    </pre>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+  </body>
+</html>

@@ -720,6 +720,7 @@ module.exports = {
   normalizeSource,
   loadIndividuals,
   loadSources,
+  idSortKey,
   splitPersonalName,
   formatGedcomDate,
   buildFamilies,

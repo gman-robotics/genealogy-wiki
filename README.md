@@ -27,11 +27,12 @@ genealogy-wiki/
 │   ├── discrepancies.md
 │   ├── progress.md
 │   └── brick-walls.md
-├── tree/                 # Structured export layer
+├── tree/                 # Structured export + visualization layer
 │   ├── tree.ged          # GEDCOM 7.0.18 export, derived from individuals/+sources/ (wave W3)
 │   ├── export-notes.md
+│   ├── diagrams/         # Static HTML + Mermaid tree diagrams, derived from individuals/ (wave W4)
 │   └── fixtures/         # Wave W3 export proof (Thistledown Markdown tree -> GEDCOM)
-├── scripts/              # GEDCOM 7.0.18 fixture linter (W2) + Markdown->GEDCOM export (W3), no runtime deps
+├── scripts/              # GEDCOM linter (W2) + GEDCOM export (W3) + Mermaid diagram generator (W4), no runtime deps
 └── agent/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
@@ -114,6 +115,28 @@ Generate a Mermaid diagram for I0001, 3 generations, both directions, include sp
 ```
 
 The resulting diagram can be pasted into GitHub, Obsidian, or any Mermaid-compatible Markdown viewer. Additional visualization options (Obsidian plugins such as Canvas Roots or Arbor, Graphviz, static HTML viewers) are also compatible with this data model.
+
+## Tree Viewer (W4)
+
+[`scripts/generate-mermaid-tree.js`](scripts/generate-mermaid-tree.js)
+renders this repository's `individuals/` Markdown tree (and the wave
+W1/W2/W3 Thistledown fixture tree) as static Mermaid diagrams checked into
+[`tree/diagrams/`](tree/diagrams/README.md) — see that directory's README
+for the full picture. In short:
+
+```bash
+npm run tree:diagrams   # regenerate tree/diagrams/*.{mmd,md,html} from individuals/
+```
+
+- Open `tree/diagrams/*.md` on GitHub for a natively-rendered diagram, or
+  `tree/diagrams/*.html` directly as a local file in any browser — no
+  local server, no build step, no API keys. `.html` still needs network
+  access once to draw the SVG (it loads the Mermaid rendering library from
+  a CDN); `.mmd`/`.md` have no such dependency and are fully offline-safe.
+- These pages are read-only, static diagrams. There is no chat box, no
+  in-page model, and no live agent widget here. To ask the project's agent
+  a question about this tree, message it through its normal (separate,
+  later) channel — that is not a feature of this page.
 
 ## License / Usage
 
