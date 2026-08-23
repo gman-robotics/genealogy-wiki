@@ -21,6 +21,10 @@
  *   6. The generated HTML never embeds a chat box / model call / API key —
  *      only the Mermaid rendering library, loaded from a CDN, per issue
  *      #6's W4 lock.
+ *   7. A person name containing script-breaking markup (e.g.
+ *      `</pre><script>evil()</script>`) never appears unescaped in the
+ *      generated HTML — the exact probe from the PR #11 review that found
+ *      `wrapAsHtml` interpolating the Mermaid body raw.
  *
  * Run via `npm test` (alongside scripts/lint-fixtures.test.js and
  * scripts/export-gedcom.test.js), and so by .github/workflows/gedcom-lint.yml
@@ -161,7 +165,62 @@ function run() {
       html.includes('no chat box') && html.includes('does not call any'),
       'expected the plain-text disclaimer that this page has no chat box / model call'
     );
+    // Tightened per the PR #11 review ("HTML lock test is a string-scan"):
+    // a string-scan alone would still pass if a probe injected a *second*
+    // <script>/<pre> pair. Count structural tags instead of only checking
+    // for forbidden substrings — there must be exactly the one <script>
+    // (the Mermaid module import) and exactly one <pre> (the diagram
+    // block) this template itself emits.
+    assert.strictEqual(
+      (html.match(/<script/gi) || []).length,
+      1,
+      'expected exactly one <script> tag (the Mermaid module import) — a second would mean something else got injected'
+    );
+    assert.strictEqual(
+      (html.match(/<pre/gi) || []).length,
+      1,
+      'expected exactly one <pre> block (the diagram) — a second would mean the pre was closed early'
+    );
   });
+
+  check(
+    'MUST-FIX (PR #11 review): a person name with script-breaking markup never appears unescaped in the generated HTML',
+    () => {
+      // Exact probe from the review: a name of `</pre><script>evil()</script>`
+      // used to close the `<pre class="mermaid">` block early and produce a
+      // live <script> tag, because wrapAsHtml escaped title/description but
+      // interpolated the Mermaid body (where indi.name lands) raw.
+      const maliciousName = '</pre><script>evil()</script>';
+      const { text, warnings } = buildMermaidFlowchart([
+        { id: 'I0001', name: maliciousName, gender: 'F', parents: [], children: [], spouses: [], confidence: '', living: false },
+      ]);
+      assert.deepStrictEqual(warnings, []);
+      const html = wrapAsHtml(text, { title: 'Probe Tree' });
+
+      assert.ok(
+        !html.includes('</pre><script>evil()</script>'),
+        'expected the malicious name to never appear as a live, unescaped tag sequence in the HTML'
+      );
+      assert.ok(
+        html.includes('&lt;/pre&gt;&lt;script&gt;evil()&lt;/script&gt;'),
+        'expected the malicious name to appear HTML-escaped (as visible text), not stripped or silently dropped'
+      );
+      // Structural proof, not just a substring check: there must still be
+      // exactly one real <pre> and one real <script> tag in the whole
+      // document (the diagram block and the Mermaid module import) — a
+      // second of either would mean the probe broke out of the template.
+      assert.strictEqual(
+        (html.match(/<script/gi) || []).length,
+        1,
+        'expected the probe to not add a second <script> tag'
+      );
+      assert.strictEqual(
+        (html.match(/<pre/gi) || []).length,
+        1,
+        'expected the probe to not add a second <pre> tag (i.e. the original was never closed early)'
+      );
+    }
+  );
 
   check('an empty individuals/ dir renders a minimal, comment-only flowchart — no invented people', () => {
     withTempDir((dir) => {

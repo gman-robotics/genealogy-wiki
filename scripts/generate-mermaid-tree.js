@@ -48,11 +48,32 @@ const MERMAID_CDN_ESM = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.es
 // quotes below, so strip characters that would break out of that quoting or
 // otherwise corrupt the flowchart grammar; this only affects the diagram's
 // cosmetic text, never the underlying Markdown data.
+//
+// MUST-FIX (PR #11 review): this used to only strip CR/LF and double
+// quotes. `wrapAsHtml` HTML-escapes `title`/`description`, but the
+// flowchart body itself — where this function's output (`indi.name`,
+// author-controlled Markdown frontmatter) lands — was interpolated into
+// `<pre class="mermaid">` completely raw. A name of
+// `</pre><script>evil()</script>` closed the `<pre>` tag early and
+// produced a live `<script>` element in the generated HTML. Escaping
+// `&`/`<`/`>` to entities here closes that hole for all three output
+// formats at the one place untrusted text enters a label, without
+// escaping this generator's *own* trusted flowchart syntax (`-->`,
+// `-.->`, the `<br/>` this same generator inserts for multi-line labels in
+// buildLabel, etc.) — an earlier attempt at this fix HTML-escaped the
+// entire rendered flowchart body inside wrapAsHtml instead, which
+// corrupted every edge's own `-->`/`-.->` arrows into `--&gt;`/`-.-&gt;`.
+// HTML-entity-encoding special characters inside a label is also Mermaid's
+// own documented mechanism for literal `<`/`>`/`&` in node text, so a
+// name containing them still renders as plain text, not dropped.
 // ---------------------------------------------------------------------------
 
 function sanitizeLabelText(value) {
   return String(value)
     .replace(/[\r\n]+/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/"/g, "'")
     .trim();
 }
