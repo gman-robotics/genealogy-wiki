@@ -57,9 +57,11 @@ Spec section: [`PERSONAL_NAME_STRUCTURE`](https://gedcom.io/specifications/Famil
 
 This template's `individuals/*.md` frontmatter stores `name` / `fullname` as
 plain strings (see `agent/schema.md`) rather than raw GEDCOM `NAME` payloads.
-Any future GEDCOM **export** (wave W3) must render those strings into a
-valid `PersonalName` payload — i.e., wrap the surname portion in a single
-matched pair of slashes.
+Wave W3's exporter (`scripts/export-gedcom.js`) renders those strings into a
+valid `PersonalName` payload — wrapping the surname portion in a single
+matched pair of slashes, using `name`'s last word as the surname unless an
+explicit `surname:` frontmatter field overrides that split (see
+`agent/schema.md`).
 
 ### 2. Places — `PLACE_STRUCTURE`
 

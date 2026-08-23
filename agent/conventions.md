@@ -92,3 +92,11 @@ When generating GEDCOM or JSON:
 - Map confidence and research_status into notes or custom tags where the target format allows.
 - Include source citations.
 - Respect living-person privacy (omit or redact as needed).
+
+Wave W3's GEDCOM 7.0.18 exporter (`scripts/export-gedcom.js`, see
+`scripts/README.md` and `tree/export-notes.md`) implements these three rules
+concretely: `confidence`/`research_status` land in a GEDCOM `NOTE` (no
+dedicated structure exists for either), individual/source `sources:`/
+`people:` become `SOUR` citations and records, and any individual with
+`living: true` never has its `BIRT`/`DEAT` dates or places exported,
+regardless of what the Markdown frontmatter contains.
