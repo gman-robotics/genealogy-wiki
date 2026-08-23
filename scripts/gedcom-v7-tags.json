@@ -1,0 +1,24 @@
+{
+  "_comment": "Authoritative list of standard GEDCOM 7.0.18 line tags. Do not hand-edit or invent entries. Regenerate per 'source' below if the pinned spec version changes.",
+  "version": "7.0.18",
+  "citation": "The FamilySearch GEDCOM Specification, version 7.0.18, published 17 February 2026. https://gedcom.io/specifications/FamilySearchGEDCOMv7.html",
+  "source": "Extracted from the 'standard tag' field of every type: structure definition under https://github.com/FamilySearch/GEDCOM/tree/v7.0.18/extracted-files/tags (the machine-readable structure registry FamilySearch publishes alongside the spec text). Deduplicated because several structures (e.g. HUSB/WIFE, CENS/EVEN/FACT/RESI/NCHI/TITL) reuse the same tag string in different superstructure contexts (INDI vs FAM).",
+  "extensionTagGrammar": "Tag = stdTag / extTag; extTag = underscore 1*tagchar (https://gedcom.io/specifications/FamilySearchGEDCOMv7.html#lines) — any tag beginning with '_' is a valid user-defined extension tag and is never 'invented' in the sense this linter checks.",
+  "tags": [
+    "ABBR", "ADDR", "ADOP", "ADR1", "ADR2", "ADR3", "AGE", "AGNC", "ALIA", "ANCI",
+    "ANUL", "ASSO", "AUTH", "BAPL", "BAPM", "BARM", "BASM", "BIRT", "BLES", "BURI",
+    "CALN", "CAST", "CAUS", "CENS", "CHAN", "CHIL", "CHR", "CHRA", "CITY", "CONF",
+    "CONL", "CONT", "COPR", "CORP", "CREA", "CREM", "CROP", "CTRY", "DATA", "DATE",
+    "DEAT", "DESI", "DEST", "DIV", "DIVF", "DSCR", "EDUC", "EMAIL", "EMIG", "ENDL",
+    "ENGA", "EVEN", "EXID", "FACT", "FAM", "FAMC", "FAMS", "FAX", "FCOM", "FILE",
+    "FORM", "GEDC", "GIVN", "GRAD", "HEAD", "HEIGHT", "HUSB", "IDNO", "IMMI", "INDI",
+    "INIL", "LANG", "LATI", "LEFT", "LONG", "MAP", "MARB", "MARC", "MARL", "MARR",
+    "MARS", "MEDI", "MIME", "NAME", "NATI", "NATU", "NCHI", "NICK", "NMR", "NO",
+    "NOTE", "NPFX", "NSFX", "OBJE", "OCCU", "ORDN", "PAGE", "PEDI", "PHON", "PHRASE",
+    "PLAC", "POST", "PROB", "PROP", "PUBL", "QUAY", "REFN", "RELI", "REPO", "RESI",
+    "RESN", "RETI", "ROLE", "SCHMA", "SDATE", "SEX", "SLGC", "SLGS", "SNOTE", "SOUR",
+    "SPFX", "SSN", "STAE", "STAT", "SUBM", "SURN", "TAG", "TEMP", "TEXT", "TIME",
+    "TITL", "TOP", "TRAN", "TRLR", "TYPE", "UID", "VERS", "WIDTH", "WIFE", "WILL",
+    "WWW"
+  ]
+}

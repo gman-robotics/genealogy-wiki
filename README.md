@@ -30,6 +30,7 @@ genealogy-wiki/
 ├── tree/                 # Structured export layer (optional)
 │   ├── tree.json         # or tree.ged
 │   └── export-notes.md
+├── scripts/              # GEDCOM 7.0.18 fixture linter (wave W2, no runtime deps)
 └── agent/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
@@ -66,6 +67,20 @@ genealogy standards, kept agent-readable under
 - [`agent/standards/fixtures/`](agent/standards/fixtures/README.md) — tiny synthetic valid/invalid examples for each cited rule
 
 See [`agent/standards/README.md`](agent/standards/README.md) for scope and what is intentionally out of scope for this wave.
+
+## Validation (W2)
+
+A small, zero-dependency Node.js CI linter checks `.ged` files against the
+GEDCOM 7.0.18 rules cited above (invented tags, `NAME` slash grammar, `PLAC`
+jurisdiction order, `FAM` `HUSB`/`WIFE` cardinality) — see
+[`scripts/README.md`](scripts/README.md). It deliberately does not judge
+BCG GPS "reasonably exhaustive research" or any other GPS element; that
+remains a human/agent research-judgment call.
+
+```bash
+npm test              # prove the linter against every W1/W2 fixture
+npm run lint:gedcom    # strictly lint any real .ged files in the repo
+```
 
 ## Export
 
