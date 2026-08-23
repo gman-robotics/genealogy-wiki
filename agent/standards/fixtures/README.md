@@ -131,3 +131,9 @@ it to `lint-fixtures.test.js`'s `EXPECTATIONS` map fails the test suite
 loudly instead of silently going unchecked. See
 [`scripts/README.md`](../../../scripts/README.md) for what the linter does
 and does not check.
+
+Wave **W3** ([issue #4](https://github.com/gman-robotics/genealogy-wiki/issues/4))
+added the GEDCOM **export** tool these fixtures' `valid.ged` couple
+(`I9001`/`I9002`) is reused to prove: see
+[`../../../tree/fixtures/README.md`](../../../tree/fixtures/README.md) for a
+matching Markdown tree and its exported, lint-clean `.ged` output.
