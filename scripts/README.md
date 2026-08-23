@@ -1,4 +1,4 @@
-# GEDCOM Linter (wave W2)
+# GEDCOM Linter (wave W2) + Export (wave W3)
 
 Implements [issue #8](https://github.com/gman-robotics/genealogy-wiki/issues/8)
 ("W2: Validate GEDCOM 7 fixtures — linter, not GPS judgment"), under the
@@ -121,6 +121,49 @@ otherwise, so both scripts are CI-friendly as-is (see
 
 ## Not in this wave
 
-Per the locked wave order: no GEDCOM **export** (W3), no web UI (W4), no
-family repo (W5). This tool only reads `.ged` files that already exist; it
-does not generate or modify any.
+Per the locked wave order: no web UI (W4), no family repo (W5). This linter
+only reads `.ged` files that already exist; it does not generate or modify
+any (see below for the wave-W3 tool that does).
+
+## Export (wave W3)
+
+[`export-gedcom.js`](export-gedcom.js) implements
+[issue #4](https://github.com/gman-robotics/genealogy-wiki/issues/4) ("W3:
+GEDCOM export") — the next step in issue #6's confirmed wave order (W1 → W2 →
+**W3** → W4 → W5). It renders this repository's `individuals/*.md` +
+`sources/*.md` Markdown tree (`agent/schema.md`) into GEDCOM 7.0.18 text that
+`lint-gedcom.js` above accepts: every tag it emits is a standard GEDCOM
+7.0.18 tag, nothing invented.
+
+```bash
+# Export the real tree to tree/tree.ged (also runnable as `npm run export:gedcom`):
+node scripts/export-gedcom.js --out tree/tree.ged
+
+# Export a different Markdown tree (e.g. a fixture):
+node scripts/export-gedcom.js \
+  --individuals-dir some/individuals --sources-dir some/sources --out some/out.ged
+
+# Print to stdout instead of writing a file:
+node scripts/export-gedcom.js
+```
+
+See [`../tree/export-notes.md`](../tree/export-notes.md) for exactly what
+gets exported (names, dates/places, families, source citations,
+confidence/research_status notes) and the living-person privacy guarantee,
+and [`../tree/fixtures/README.md`](../tree/fixtures/README.md) for the proof
+against the wave W1/W2 Thistledown fixtures. `export-gedcom.test.js` (run via
+`npm test`) proves:
+
+- the Thistledown fixture tree and this repo's real tree both export
+  byte-identical to their committed `.ged` files and lint with zero errors;
+- an empty Markdown tree (or a missing directory) exports a minimal
+  `HEAD`/`TRLR` file with no invented individuals/families/sources;
+- a `living: true` individual never has its dates/places exported;
+- more than two `parents:` on one individual fails loudly instead of
+  silently dropping a relationship;
+- a dangling `spouses:`/`sources:` reference is skipped with a warning
+  rather than crashing the export.
+
+Still not in this wave: no web UI (W4), no family repo (W5), no BCG GPS
+judgment (the exporter transcribes whatever `confidence`/`research_status`
+already exists — it never assesses or upgrades it).

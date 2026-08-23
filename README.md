@@ -27,10 +27,11 @@ genealogy-wiki/
 │   ├── discrepancies.md
 │   ├── progress.md
 │   └── brick-walls.md
-├── tree/                 # Structured export layer (optional)
-│   ├── tree.json         # or tree.ged
-│   └── export-notes.md
-├── scripts/              # GEDCOM 7.0.18 fixture linter (wave W2, no runtime deps)
+├── tree/                 # Structured export layer
+│   ├── tree.ged          # GEDCOM 7.0.18 export, derived from individuals/+sources/ (wave W3)
+│   ├── export-notes.md
+│   └── fixtures/         # Wave W3 export proof (Thistledown Markdown tree -> GEDCOM)
+├── scripts/              # GEDCOM 7.0.18 fixture linter (W2) + Markdown->GEDCOM export (W3), no runtime deps
 └── agent/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
@@ -78,13 +79,29 @@ BCG GPS "reasonably exhaustive research" or any other GPS element; that
 remains a human/agent research-judgment call.
 
 ```bash
-npm test              # prove the linter against every W1/W2 fixture
+npm test              # prove the linter (and the W3 exporter, below) against every fixture
 npm run lint:gedcom    # strictly lint any real .ged files in the repo
 ```
 
-## Export
+## Export (W3)
 
-The agent can regenerate a clean GEDCOM or JSON representation of the tree on request. Keep the Markdown files as the source of truth; treat exports as derived artifacts.
+A small, zero-dependency Node.js tool
+([`scripts/export-gedcom.js`](scripts/export-gedcom.js)) renders this
+repository's `individuals/` + `sources/` Markdown tree into GEDCOM 7.0.18 —
+see [`tree/export-notes.md`](tree/export-notes.md) for exactly what's
+exported and how. Keep the Markdown files as the source of truth; the
+`.ged` output is always a derived, regenerable artifact.
+
+```bash
+npm run export:gedcom   # regenerate tree/tree.ged from individuals/ + sources/
+npm run lint:gedcom     # the regenerated file is then strictly linted like any other .ged file
+```
+
+The exporter is proven against the wave W1/W2 Thistledown fixtures in
+[`tree/fixtures/`](tree/fixtures/README.md), and — via
+`scripts/export-gedcom.test.js` (run by `npm test`) — never invents an
+individual (an empty Markdown tree exports a minimal `HEAD`/`TRLR` file) and
+never exports a living person's dates or places.
 
 ## Visualization
 
