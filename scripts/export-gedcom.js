@@ -83,11 +83,37 @@ function parseFrontmatter(text, sourceLabel) {
   }
   const [, yamlBlock, body] = m;
   const data = {};
-  for (const rawLine of yamlBlock.split(/\r?\n/)) {
+  const rawLines = yamlBlock.split(/\r?\n/);
+  for (let i = 0; i < rawLines.length; i++) {
+    const rawLine = rawLines[i];
     if (!rawLine.trim() || rawLine.trim().startsWith('#')) continue;
     const lm = /^([A-Za-z0-9_]+):\s?(.*)$/.exec(rawLine);
     if (!lm) continue;
-    data[lm[1]] = parseScalarOrList(lm[2]);
+    const [, key, rest] = lm;
+    if (rest.trim() === '') {
+      // agent/schema.md's own examples only show inline `[a, b]` lists, but
+      // plain YAML block lists (`key:` followed by indented `- item` lines)
+      // are equally legal and were previously silently parsed as an empty
+      // list by parseScalarOrList('') — a data-consistent parents:/children:
+      // block list produced zero FAM links with zero warnings (flagged in
+      // PR #10 review). Look ahead for that shape before falling back to
+      // parseScalarOrList's scalar/inline-list/empty handling.
+      const items = [];
+      let j = i + 1;
+      while (j < rawLines.length) {
+        const itemMatch = /^\s+-\s?(.*)$/.exec(rawLines[j]);
+        if (!itemMatch) break;
+        const itemValue = stripQuotes(itemMatch[1].trim());
+        if (itemValue.length > 0) items.push(itemValue);
+        j++;
+      }
+      if (items.length > 0) {
+        data[key] = items;
+        i = j - 1;
+        continue;
+      }
+    }
+    data[key] = parseScalarOrList(rest);
   }
   return { data, body };
 }
@@ -104,6 +130,21 @@ function idSortKey(id) {
 function asList(value) {
   if (value === null || value === undefined) return [];
   return Array.isArray(value) ? value : [value];
+}
+
+// agent/schema.md documents `living: false` / `living: true` as a plain
+// YAML boolean, but the hand-rolled `parseScalarOrList` only coerces the
+// literal strings "true"/"false" to booleans (see below) — any other
+// spelling (e.g. `living: yes`) was left as the raw string "yes", which
+// `data.living === true` then treated as not-living, silently leaking
+// BIRT/DEAT for what was meant to be a privacy-redacted person (flagged in
+// PR #10 review). This still requires an explicit living-ish value — it
+// does not infer privacy from birth year or any other heuristic, per
+// agent/conventions.md "Living Persons" (privacy is opt-in via `living:`).
+function isLivingTrue(value) {
+  if (value === true) return true;
+  if (typeof value === 'string') return /^(true|yes|y|1)$/i.test(value.trim());
+  return false;
 }
 
 function normalizeIndividual(data, sourceLabel) {
@@ -126,7 +167,7 @@ function normalizeIndividual(data, sourceLabel) {
     confidence: data.confidence || '',
     research_status: data.research_status || '',
     sources: asList(data.sources),
-    living: data.living === true,
+    living: isLivingTrue(data.living),
   };
 }
 
@@ -237,6 +278,46 @@ function formatGedcomDate(raw) {
   return { payload: '', phrase: sanitizePayload(value) };
 }
 
+// Best-effort extraction of a 4-digit birth year from the same two
+// structured `birth` forms formatGedcomDate understands (ISO date or
+// year-only); free text (e.g. "circa 1850") is intentionally not parsed
+// here — this only feeds a soft warning, never a redaction decision.
+function birthYearOf(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const value = String(raw).trim();
+  const iso = /^(\d{4})-\d{2}-\d{2}$/.exec(value);
+  if (iso) return parseInt(iso[1], 10);
+  const yearOnly = /^\d{3,4}$/.exec(value);
+  if (yearOnly) return parseInt(value, 10);
+  return null;
+}
+
+// Defense-in-depth *warning* (never a silent redaction) for the case PR #10
+// review flagged: an individual not marked `living: true` but with a birth
+// year recent enough that they could plausibly still be alive, and no
+// `death` recorded. agent/conventions.md "Living Persons" makes privacy
+// opt-in via `living:` — this exporter must not invent a policy that
+// overrides an explicit (if possibly stale) frontmatter value, so it still
+// exports the dates, but it also surfaces the situation loudly instead of
+// leaking them with zero signal that a human should double-check `living:`.
+const POSSIBLY_LIVING_MAX_AGE_YEARS = 110;
+
+function warnIfPossiblyLiving(indi, warn) {
+  if (indi.death) return;
+  const birthYear = birthYearOf(indi.birth);
+  if (birthYear === null) return;
+  const currentYear = new Date().getFullYear();
+  const impliedAge = currentYear - birthYear;
+  if (impliedAge >= 0 && impliedAge < POSSIBLY_LIVING_MAX_AGE_YEARS) {
+    warn(
+      `Individual ${indi.id} is not marked living: true and has no death: recorded, but its birth ` +
+        `(${indi.birth}) would make it only ~${impliedAge} year(s) old today — double-check whether ` +
+        'living: true and privacy redaction should apply (agent/conventions.md "Living Persons") before ' +
+        'treating this export as final. BIRT/DEAT were still exported as given since privacy here is opt-in.'
+    );
+  }
+}
+
 function pushEvent(lines, tag, dateRaw, placeRaw) {
   const date = formatGedcomDate(dateRaw);
   const place = placeRaw ? sanitizePayload(placeRaw) : '';
@@ -269,6 +350,7 @@ function renderIndividual(indi, ctx) {
   } else {
     pushEvent(lines, 'BIRT', indi.birth, indi.birth_place);
     pushEvent(lines, 'DEAT', indi.death, indi.death_place);
+    warnIfPossiblyLiving(indi, ctx.warn);
   }
 
   for (const famId of ctx.famcByIndi.get(indi.id) || []) {
@@ -278,13 +360,10 @@ function renderIndividual(indi, ctx) {
     lines.push(`1 FAMS @${famId}@`);
   }
 
-  for (const sourceId of indi.sources) {
-    if (!ctx.sourceIds.has(sourceId)) {
-      ctx.warn(
-        `Individual ${indi.id} lists source "${sourceId}" in its sources: [] frontmatter, but no sources/${sourceId}-*.md file was loaded; skipping that SOUR citation.`
-      );
-      continue;
-    }
+  const citedSourceIds = Array.from(ctx.citationsOfIndi.get(indi.id) || []).sort(
+    (a, b) => idSortKey(a) - idSortKey(b)
+  );
+  for (const sourceId of citedSourceIds) {
     lines.push(`1 SOUR @${sourceId}@`);
   }
 
@@ -335,6 +414,66 @@ function familyKey(ids) {
   return Array.from(new Set(ids)).sort().join('|');
 }
 
+// agent/conventions.md "Relationships" is explicit that a parent-child link
+// is recorded on BOTH ends: the child's parents: [] list AND the parent's
+// children: [] list. Reading only one end (as this exporter originally did,
+// via child.parents) meant a parent's children: [] list was collected by
+// normalizeIndividual, described in this function's own comment, and then
+// never actually consulted — a parent with children: ['I0002'] whose child
+// had parents: [] produced no FAM/CHIL/FAMC and no warning at all (flagged
+// in PR #10 review). This instead unions both directions of the edge so
+// neither list can silently drop a relationship, and warns whenever the two
+// disagree so the Markdown drift itself is visible rather than swallowed.
+function collectParentChildEdges(individuals, byId, warn) {
+  const parentsOfChild = new Map(); // childId -> Set<parentId>
+  const addEdge = (parentId, childId) => {
+    if (!parentsOfChild.has(childId)) parentsOfChild.set(childId, new Set());
+    parentsOfChild.get(childId).add(parentId);
+  };
+
+  for (const indi of individuals) {
+    for (const parentId of indi.parents) {
+      if (!byId.has(parentId)) {
+        warn(
+          `Individual ${indi.id} lists parent "${parentId}" in its parents: [] frontmatter, but no individuals/${parentId}-*.md file was loaded; skipping that parent link.`
+        );
+        continue;
+      }
+      addEdge(parentId, indi.id);
+    }
+    for (const childId of indi.children) {
+      if (!byId.has(childId)) {
+        warn(
+          `Individual ${indi.id} lists child "${childId}" in its children: [] frontmatter, but no individuals/${childId}-*.md file was loaded; skipping that child link.`
+        );
+        continue;
+      }
+      addEdge(indi.id, childId);
+    }
+  }
+
+  for (const indi of individuals) {
+    for (const childId of indi.children) {
+      const child = byId.get(childId);
+      if (child && !child.parents.includes(indi.id)) {
+        warn(
+          `Individual ${indi.id} lists child "${childId}" in its children: [] frontmatter, but ${childId}'s parents: [] frontmatter does not list ${indi.id} back (agent/conventions.md "Relationships" requires updating both lists); honoring the children: link anyway rather than silently dropping it — please fix ${childId}'s parents: [] to match.`
+        );
+      }
+    }
+    for (const parentId of indi.parents) {
+      const parent = byId.get(parentId);
+      if (parent && !parent.children.includes(indi.id)) {
+        warn(
+          `Individual ${indi.id} lists parent "${parentId}" in its parents: [] frontmatter, but ${parentId}'s children: [] frontmatter does not list ${indi.id} back (agent/conventions.md "Relationships" requires updating both lists); honoring the parents: link anyway rather than silently dropping it — please fix ${parentId}'s children: [] to match.`
+        );
+      }
+    }
+  }
+
+  return parentsOfChild;
+}
+
 function buildFamilies(individuals, warn) {
   const byId = new Map(individuals.map((i) => [i.id, i]));
   const drafts = new Map(); // key -> { memberIds: Set, childIds: [] }
@@ -361,20 +500,18 @@ function buildFamilies(individuals, warn) {
     }
   }
 
+  const parentsOfChild = collectParentChildEdges(individuals, byId, warn);
+
   for (const indi of individuals) {
-    const knownParents = indi.parents.filter((id) => {
-      if (byId.has(id)) return true;
-      warn(
-        `Individual ${indi.id} lists parent "${id}" in its parents: [] frontmatter, but no individuals/${id}-*.md file was loaded; skipping that parent link.`
-      );
-      return false;
-    });
+    const knownParents = Array.from(parentsOfChild.get(indi.id) || []).sort(
+      (a, b) => idSortKey(a) - idSortKey(b)
+    );
     if (knownParents.length === 0) continue;
     if (knownParents.length > 2) {
       throw new Error(
         `Individual ${indi.id} lists ${knownParents.length} parents (${knownParents.join(', ')}); ` +
           'GEDCOM FAMILY_RECORD supports at most one HUSB and one WIFE per FAM (agent/standards/gedcom.md #3). ' +
-          'Fix the parents: [] list in the Markdown (e.g. via ASSO / a second FAM for step-relationships) rather than exporting a lossy guess.'
+          'Fix the parents: [] / children: [] lists in the Markdown (e.g. via ASSO / a second FAM for step-relationships) rather than exporting a lossy guess.'
       );
     }
     const draft = getOrCreate(familyKey(knownParents), knownParents);
@@ -398,7 +535,7 @@ function buildFamilies(individuals, warn) {
     const draft = drafts.get(key);
     const famId = `F${index + 1}`;
     const members = Array.from(draft.memberIds).sort((a, b) => idSortKey(a) - idSortKey(b));
-    const { husbandId, wifeId } = assignSpouseRoles(members, byId);
+    const { husbandId, wifeId } = assignSpouseRoles(members, byId, warn);
 
     for (const id of members) {
       if (!famsByIndi.has(id)) famsByIndi.set(id, []);
@@ -417,10 +554,20 @@ function buildFamilies(individuals, warn) {
 
 // Picks which of up to two family members fills the HUSB vs. WIFE slot.
 // agent/standards/gedcom.md #3 is explicit that HUSB/WIFE are role labels,
-// not a sex/gender declaration; gender is used here only as a deterministic
-// tiebreaker (matching the W1/W2 valid.ged fixture's own Cornelius=HUSB,
-// Wilhelmina=WIFE), never asserted as a claim about the person.
-function assignSpouseRoles(members, byId) {
+// not a sex/gender declaration ("Sex, gender, titles, and roles of partners
+// should not be inferred based on the partner that the HUSB or WIFE
+// structure points to") — GEDCOM 7's FAMILY_RECORD has no partner slot
+// other than HUSB/WIFE, so a two-partner FAM always uses them regardless of
+// either partner's SEX. Gender is used here only as a deterministic
+// tiebreaker when the two disagree (matching the W1/W2 valid.ged fixture's
+// own Cornelius=HUSB, Wilhelmina=WIFE); it is never asserted as a claim
+// about the person, and when both partners share the same declared gender
+// (e.g. two SEX M individuals) the ID-order fallback below still assigns
+// one HUSB and one WIFE — that is spec-legal, not an invented sex — but a
+// warning is raised so this isn't a silent, unreviewed assumption (flagged
+// in PR #10 review; see the "two-male FAM roles" test in
+// export-gedcom.test.js).
+function assignSpouseRoles(members, byId, warn) {
   if (members.length === 0) return { husbandId: null, wifeId: null };
   if (members.length === 1) {
     const only = members[0];
@@ -430,8 +577,60 @@ function assignSpouseRoles(members, byId) {
   const [a, b] = members;
   const genderA = (byId.get(a) || {}).gender;
   const genderB = (byId.get(b) || {}).gender;
+  if (genderA && genderB && genderA === genderB && (genderA === 'M' || genderA === 'F') && warn) {
+    warn(
+      `Individuals ${a} and ${b} form a FAM together and both declare gender ${genderA}; ` +
+        `assigning HUSB/WIFE by ID order (${a}=HUSB, ${b}=WIFE) since GEDCOM 7.0.18 FAMILY_RECORD has no ` +
+        'other partner slot — per agent/standards/gedcom.md #3, HUSB/WIFE are role labels only and this ' +
+        "does not assert either person's sex/gender."
+    );
+  }
   if (genderB === 'M' && genderA !== 'M') return { husbandId: b, wifeId: a };
   return { husbandId: a, wifeId: b };
+}
+
+// agent/conventions.md "Export Expectations" says individual `sources: []`
+// AND source `people: []` both become `SOUR` citations — the two ends of
+// the same citation link, same as parents:/children: for family links. The
+// exporter previously only read `sources: []`; a source whose `people: []`
+// already named someone was silently ignored on that person's INDI record
+// (flagged in PR #10 review: S0001.people includes I0001, but I0001 never
+// got a `1 SOUR @S0001@` line). This unions both directions, same pattern
+// as collectParentChildEdges above.
+function collectCitationEdges(individuals, sources, warn) {
+  const byIndiId = new Map(individuals.map((i) => [i.id, i]));
+  const bySourceId = new Map(sources.map((s) => [s.id, s]));
+  const citationsOfIndi = new Map(); // indiId -> Set<sourceId>
+  const addCitation = (indiId, sourceId) => {
+    if (!citationsOfIndi.has(indiId)) citationsOfIndi.set(indiId, new Set());
+    citationsOfIndi.get(indiId).add(sourceId);
+  };
+
+  for (const indi of individuals) {
+    for (const sourceId of indi.sources) {
+      if (!bySourceId.has(sourceId)) {
+        warn(
+          `Individual ${indi.id} lists source "${sourceId}" in its sources: [] frontmatter, but no sources/${sourceId}-*.md file was loaded; skipping that SOUR citation.`
+        );
+        continue;
+      }
+      addCitation(indi.id, sourceId);
+    }
+  }
+
+  for (const source of sources) {
+    for (const personId of source.people) {
+      if (!byIndiId.has(personId)) {
+        warn(
+          `Source ${source.id} lists person "${personId}" in its people: [] frontmatter, but no individuals/${personId}-*.md file was loaded; skipping that SOUR citation.`
+        );
+        continue;
+      }
+      addCitation(personId, source.id);
+    }
+  }
+
+  return citationsOfIndi;
 }
 
 // ---------------------------------------------------------------------------
@@ -442,8 +641,8 @@ function exportGedcom({ individuals = [], sources = [] } = {}) {
   const warnings = [];
   const warn = (msg) => warnings.push(msg);
 
-  const sourceIds = new Set(sources.map((s) => s.id));
   const { families, famsByIndi, famcByIndi } = buildFamilies(individuals, warn);
+  const citationsOfIndi = collectCitationEdges(individuals, sources, warn);
 
   const lines = [];
   lines.push('0 HEAD');
@@ -461,7 +660,7 @@ function exportGedcom({ individuals = [], sources = [] } = {}) {
 
   for (const source of sources) lines.push(...renderSource(source));
   for (const indi of individuals) {
-    lines.push(...renderIndividual(indi, { famsByIndi, famcByIndi, sourceIds, warn }));
+    lines.push(...renderIndividual(indi, { famsByIndi, famcByIndi, citationsOfIndi, warn }));
   }
   for (const fam of families) lines.push(...renderFamily(fam));
 
