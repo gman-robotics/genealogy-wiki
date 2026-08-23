@@ -1,0 +1,14 @@
+{
+  "name": "genealogy-wiki",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Agent-maintained genealogy wiki template — GEDCOM 7.0.18 fixture linter (wave W2).",
+  "scripts": {
+    "test": "node scripts/lint-fixtures.test.js",
+    "lint:gedcom": "node scripts/lint-gedcom.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
