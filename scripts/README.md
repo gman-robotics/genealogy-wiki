@@ -103,7 +103,13 @@ otherwise, so both scripts are CI-friendly as-is (see
 - [`gedcom-v7-tags.json`](gedcom-v7-tags.json) — the standard GEDCOM 7.0.18
   tag list, extracted from the "standard tag" field of every structure
   definition in FamilySearch's published registry (see the file's own
-  `citation` / `source` fields). Do not hand-edit or add invented tags here.
+  `citation` / `source` fields). Do not hand-edit or add invented tags here;
+  regenerate with [`gen-gedcom-tags.js`](gen-gedcom-tags.js) instead.
+- [`gen-gedcom-tags.js`](gen-gedcom-tags.js) — regenerates
+  `gedcom-v7-tags.json` from FamilySearch's published registry
+  (`node scripts/gen-gedcom-tags.js [versionTag]`, e.g. `v7.0.18`). Requires
+  network access; not run by `npm test` / CI / `lint:gedcom` — always diff
+  and review its output before committing.
 - [`lint-gedcom.js`](lint-gedcom.js) — the linter library + CLI.
 - [`lint-fixtures.test.js`](lint-fixtures.test.js) — asserts every fixture in
   `agent/standards/fixtures/` behaves exactly as documented, and that
