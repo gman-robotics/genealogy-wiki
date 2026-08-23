@@ -2,10 +2,11 @@
   "name": "genealogy-wiki",
   "version": "0.0.0",
   "private": true,
-  "description": "Agent-maintained genealogy wiki template — GEDCOM 7.0.18 fixture linter (wave W2).",
+  "description": "Agent-maintained genealogy wiki template — GEDCOM 7.0.18 fixture linter (wave W2) + Markdown-to-GEDCOM export (wave W3).",
   "scripts": {
-    "test": "node scripts/lint-fixtures.test.js",
-    "lint:gedcom": "node scripts/lint-gedcom.js"
+    "test": "node scripts/lint-fixtures.test.js && node scripts/export-gedcom.test.js",
+    "lint:gedcom": "node scripts/lint-gedcom.js",
+    "export:gedcom": "node scripts/export-gedcom.js --out tree/tree.ged"
   },
   "engines": {
     "node": ">=18"

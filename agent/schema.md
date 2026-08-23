@@ -43,7 +43,15 @@ occupation:
 immigration:                       # year or short note
 notes:                             # short structured notes (prefer body for long text)
 aliases: []                        # other name forms
+surname:                           # explicit surname for GEDCOM NAME export; see below
 ```
+
+`surname` is only needed when `name`'s naive "last word = surname" split would be
+wrong (compound/multi-word surnames, patronymics, single-word names, etc.). The
+GEDCOM 7 exporter (`scripts/export-gedcom.js`, wave W3) uses it verbatim when
+present, wrapping it in the `PersonalName` slash grammar (e.g. `surname:
+"Van Der Berg"` → `1 NAME ... /Van Der Berg/`); otherwise it falls back to
+splitting `name` on the last space.
 
 ### Body Structure (Markdown)
 

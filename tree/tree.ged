@@ -1,0 +1,23 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+1 SOUR genealogy-wiki-export
+2 NAME Genealogy Wiki Markdown-to-GEDCOM Export
+2 VERS 0.0.0
+1 NOTE Targets FamilySearch GEDCOM 7.0.18. Generated from this repository's individuals/ and sources/ Markdown tree (agent/schema.md); Markdown is the source of truth, this file is a derived export.
+1 LANG en
+0 @S0001@ SOUR
+1 TITL Example Source Title
+1 NOTE Type: other; Quality: secondary; Confidence: low
+0 @I0001@ INDI
+1 NAME Example /Person/
+1 SEX M
+1 BIRT
+2 DATE 1850
+2 PLAC Example County, Example Country
+1 DEAT
+2 DATE 12 MAY 1920
+2 PLAC Example City, Example State, USA
+1 SOUR @S0001@
+1 NOTE Confidence: low; Research status: needs-sources
+0 TRLR

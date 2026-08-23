@@ -1,0 +1,46 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+1 SOUR genealogy-wiki-export
+2 NAME Genealogy Wiki Markdown-to-GEDCOM Export
+2 VERS 0.0.0
+1 NOTE Targets FamilySearch GEDCOM 7.0.18. Generated from this repository's individuals/ and sources/ Markdown tree (agent/schema.md); Markdown is the source of truth, this file is a derived export.
+1 LANG en
+0 @S9001@ SOUR
+1 TITL Synthetic Parish Register Entry, Rivertown, Fiction County (fixture only)
+1 NOTE Type: church; Quality: primary; Confidence: medium; Date: 1801-03-10; Place: Rivertown, Fiction County, Elsewhere; Repository: Fiction County Archives (synthetic, fixture use only)
+0 @I9001@ INDI
+1 NAME Cornelius /Thistledown/
+1 SEX M
+1 BIRT
+2 DATE 3 MAR 1801
+2 PLAC Rivertown, Fiction County, Elsewhere
+1 DEAT
+2 DATE 12 NOV 1867
+2 PLAC Farview, Fiction County, Elsewhere
+1 FAMS @F1@
+1 SOUR @S9001@
+1 NOTE Confidence: low; Research status: needs-sources
+0 @I9002@ INDI
+1 NAME Wilhelmina /Thistledown/
+1 SEX F
+1 FAMS @F1@
+1 SOUR @S9001@
+1 NOTE Confidence: low; Research status: needs-sources
+0 @I9003@ INDI
+1 NAME Rosalind /Thistledown/
+1 SEX F
+1 BIRT
+2 DATE 19 JUL 1825
+2 PLAC Rivertown, Fiction County, Elsewhere
+1 DEAT
+2 DATE 2 FEB 1899
+2 PLAC Farview, Fiction County, Elsewhere
+1 FAMC @F1@
+1 SOUR @S9001@
+1 NOTE Confidence: low; Research status: needs-sources
+0 @F1@ FAM
+1 HUSB @I9001@
+1 WIFE @I9002@
+1 CHIL @I9003@
+0 TRLR
