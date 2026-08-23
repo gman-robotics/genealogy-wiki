@@ -29,6 +29,17 @@ High-level view of the state of the wiki. Updated by the Family History Agent af
   `tree/export-notes.md`. Issue #6 (wave order) remains open per its own
   "Done when" — W4 (web UI) and W5 (private family repo) are still not
   started.
+- W3 revision, per [PR #10](https://github.com/gman-robotics/genealogy-wiki/pull/10)
+  [review](https://github.com/gman-robotics/genealogy-wiki/pull/10#pullrequestreview-5003452207)
+  (still not merged; issue #6 still open; no W4/W5 started): `parents:`/
+  `children:` are now unioned from both ends instead of `children:` being
+  collected and discarded (with a warning on disagreement); the Thistledown
+  fixture gained a child (`I9003`) so the committed, `lint:gedcom`-checked
+  `.ged` actually proves `FAMC`/`CHIL` on disk; a source's `people: []` now
+  also drives `SOUR` citations; `living: "yes"`-style spellings are honored;
+  a non-`living` recent birth with no `death:` now warns (does not
+  redact — privacy stays opt-in); YAML block lists parse; free-text dates'
+  `PHRASE` fallback and same-gender `HUSB`/`WIFE` assignment are now tested.
 
 ## Next Recommended Actions
 

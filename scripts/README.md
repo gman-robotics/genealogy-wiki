@@ -154,15 +154,29 @@ and [`../tree/fixtures/README.md`](../tree/fixtures/README.md) for the proof
 against the wave W1/W2 Thistledown fixtures. `export-gedcom.test.js` (run via
 `npm test`) proves:
 
-- the Thistledown fixture tree and this repo's real tree both export
-  byte-identical to their committed `.ged` files and lint with zero errors;
+- the Thistledown fixture tree (now including a child, `I9003`, proving
+  `FAMC`/`CHIL` on disk — not just in-memory) and this repo's real tree both
+  export byte-identical to their committed `.ged` files and lint with zero
+  errors;
 - an empty Markdown tree (or a missing directory) exports a minimal
   `HEAD`/`TRLR` file with no invented individuals/families/sources;
-- a `living: true` individual never has its dates/places exported;
-- more than two `parents:` on one individual fails loudly instead of
-  silently dropping a relationship;
-- a dangling `spouses:`/`sources:` reference is skipped with a warning
-  rather than crashing the export.
+- a `living: true` individual (or any case-insensitive `true`/`yes`/`y`/`1`
+  spelling) never has its dates/places exported;
+- more than two `parents:`/`children:` resolving to one individual fails
+  loudly instead of silently dropping a relationship;
+- a parent's `children: []` link is honored (unioned with the matching
+  child's `parents: []`, not silently discarded) even when only one side
+  declares it — with a warning when the two disagree;
+- a source's `people: []` list produces a `SOUR` citation on that individual
+  even if their own `sources: []` omits it;
+- a dangling `spouses:`/`sources:`/`parents:`/`children:`/`people:`
+  reference is skipped with a warning rather than crashing the export;
+- a YAML block list (`key:` + indented `- item` lines) parses the same as an
+  inline `[a, b]` list;
+- a free-text birth/death date renders via the `DATE_VALUE` `PHRASE`
+  fallback;
+- two partners who declare the same `gender` still get exactly one `HUSB`
+  and one `WIFE` (role labels, not a sex declaration), with a warning.
 
 Still not in this wave: no web UI (W4), no family repo (W5), no BCG GPS
 judgment (the exporter transcribes whatever `confidence`/`research_status`

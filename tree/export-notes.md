@@ -30,19 +30,39 @@ this file too, since `tree/` is not part of the skipped
 - **Individuals** (`individuals/*.md`) → `INDI` records: `NAME` (0-or-2-slash
   `PersonalName` grammar — see `agent/schema.md`'s `surname` field for
   overriding the naive "last word is the surname" split), `SEX`, `BIRT`/`DEAT`
-  (`DATE`/`PLAC`), `FAMC`/`FAMS` pointers, `SOUR` citations, and a `NOTE`
+  (`DATE`/`PLAC`, including a `PHRASE` fallback for free-text dates like
+  "circa 1850"), `FAMC`/`FAMS` pointers, `SOUR` citations, and a `NOTE`
   carrying `confidence`/`research_status` (per `agent/conventions.md`'s
   "Export Expectations" — GEDCOM 7 has no dedicated structure for either).
 - **Sources** (`sources/*.md`) → `SOUR` records: `TITL` plus a `NOTE`
   summarizing type/quality/confidence/date/place/repository/url.
 - **Families** — derived from the flat `spouses:`/`parents:`/`children:` ID
   lists (`agent/conventions.md` "Relationships") into `FAM` records with at
-  most one `HUSB` and one `WIFE` (`agent/standards/gedcom.md` #3). More than
-  two `parents:` on one individual is a hard error (fail loudly, not a lossy
-  guess) — fix the Markdown instead.
-- **Living people** (`living: true`) — `BIRT`/`DEAT` dates and places are
-  never exported, regardless of what the frontmatter contains; a `NOTE`
-  records that they were withheld. This repository currently has none.
+  most one `HUSB` and one `WIFE` (`agent/standards/gedcom.md` #3). Both ends
+  of a parent-child link (a parent's `children:` and a child's `parents:`)
+  are honored and unioned — an individual doesn't need to be re-declared on
+  both sides for the link to export, but if the two disagree a warning is
+  raised so the Markdown drift is visible rather than silently dropped. Two
+  partners who declare the same `gender` (e.g. both `M`) still get exactly
+  one `HUSB` and one `WIFE` (GEDCOM 7.0.18 `FAMILY_RECORD` has no other
+  partner slot, and the spec is explicit these are role labels, not a
+  sex/gender declaration) — also with a warning, since that's a
+  worth-a-second-look assignment, not an invented sex. More than two
+  `parents:`/`children:` resolving to one individual is a hard error (fail
+  loudly, not a lossy guess) — fix the Markdown instead.
+- **Source citations** — both an individual's `sources: []` and a source's
+  `people: []` produce a `1 SOUR` citation on that individual; either side
+  alone is enough (unioned, deduplicated), matching `agent/conventions.md`'s
+  claim that both fields drive citations.
+- **Living people** (`living: true`, or any case-insensitive spelling of
+  `true`/`yes`/`y`/`1`) — `BIRT`/`DEAT` dates and places are never exported,
+  regardless of what the rest of the frontmatter contains; a `NOTE` records
+  that they were withheld. This repository currently has none. Privacy here
+  is opt-in via `living:`, never inferred from birth year — but a
+  non-`living` individual with no `death:` recorded and a birth year young
+  enough to plausibly still be alive triggers a *warning* (not a
+  redaction) nudging a human/agent to double-check whether `living: true`
+  should apply.
 - **Empty tree** — if `individuals/` (and/or `sources/`) has zero `*.md`
   files, the export is exactly `0 HEAD` / ... / `0 TRLR`: no invented people,
   ever. Proven directly by `scripts/export-gedcom.test.js`.

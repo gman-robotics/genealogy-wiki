@@ -15,7 +15,13 @@ proves wave W3 (GEDCOM export, [issue #4](https://github.com/gman-robotics/genea
   wave W1/W2 fixtures in
   [`agent/standards/fixtures/`](../../agent/standards/fixtures/README.md) —
   see that README for why these IDs are reserved and never reused for real
-  data.
+  data. Also includes `I9003` (Rosalind Thistledown), a child of `I9001`/
+  `I9002` via matching `parents:`/`children:` lists — added specifically so
+  the committed `.ged` below proves `FAMC`/`CHIL`, not just `HUSB`/`WIFE`/
+  `FAMS` (a gap flagged in
+  [PR #10](https://github.com/gman-robotics/genealogy-wiki/pull/10) review:
+  the original couple-only fixture never exercised the child-link export
+  path on disk).
 - [`thistledown.ged`](thistledown.ged) — the committed output of running
   `scripts/export-gedcom.js` against `thistledown-markdown/`. Regenerate with:
 
