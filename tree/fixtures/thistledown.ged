@@ -27,7 +27,20 @@
 1 FAMS @F1@
 1 SOUR @S9001@
 1 NOTE Confidence: low; Research status: needs-sources
+0 @I9003@ INDI
+1 NAME Rosalind /Thistledown/
+1 SEX F
+1 BIRT
+2 DATE 19 JUL 1825
+2 PLAC Rivertown, Fiction County, Elsewhere
+1 DEAT
+2 DATE 2 FEB 1899
+2 PLAC Farview, Fiction County, Elsewhere
+1 FAMC @F1@
+1 SOUR @S9001@
+1 NOTE Confidence: low; Research status: needs-sources
 0 @F1@ FAM
 1 HUSB @I9001@
 1 WIFE @I9002@
+1 CHIL @I9003@
 0 TRLR

@@ -9,7 +9,7 @@ death: 1867-11-12
 death_place: "Farview, Fiction County, Elsewhere"
 parents: []
 spouses: [I9002]
-children: []
+children: [I9003]
 confidence: low
 research_status: needs-sources
 sources: [S9001]
@@ -41,7 +41,7 @@ reused for real data.
 
 - Parents: unknown (fixture; not modeled)
 - Spouse(s): [[I9002]] Wilhelmina Thistledown
-- Children: none recorded
+- Children: [[I9003]] Rosalind Thistledown
 
 ## Sources & Evidence
 
@@ -53,3 +53,8 @@ reused for real data.
   (`node scripts/export-gedcom.js`) against the wave W1/W2 Thistledown
   fixtures. Do not treat it as real genealogical data and do not add real
   people using the `I9xxx`/`S9xxx` reserved ID range.
+- `children: [I9003]` (added alongside `I9003`'s matching `parents: [I9001,
+  I9002]`) exists specifically to prove the exporter's `FAMC`/`CHIL`
+  structures against a fixture `lint:gedcom` actually sees on disk — the
+  original W3 Thistledown proof covered `HUSB`/`WIFE`/`FAMS` only (PR #10
+  review).
