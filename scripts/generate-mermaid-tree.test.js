@@ -29,6 +29,9 @@
  *      still unioned into an edge but also produces a disagreement
  *      warning, matching export-gedcom.js's behavior — the PR #11 review's
  *      "warn on disagreement" comment was previously false.
+ *   9. A non-`living` individual with a recent birth year and no `death:`
+ *      produces a "double-check living:" warning (still shows the year),
+ *      mirroring export-gedcom.js's warnIfPossiblyLiving.
  *
  * Run via `npm test` (alongside scripts/lint-fixtures.test.js and
  * scripts/export-gedcom.test.js), and so by .github/workflows/gedcom-lint.yml
@@ -284,6 +287,39 @@ function run() {
       warnings.some((w) => w.includes('I0001') && w.includes('I0002') && w.includes("does not list")),
       `expected a disagreement warning about the one-sided children:/parents: pair, got: ${JSON.stringify(warnings)}`
     );
+  });
+
+  check('a non-living individual with a recent birth and no death: warns to double-check living:, but still shows the year', () => {
+    const currentYear = new Date().getFullYear();
+    const { text, warnings } = buildMermaidFlowchart([
+      {
+        id: 'I0001',
+        name: 'Possibly Still Alive',
+        gender: 'F',
+        birth: `${currentYear - 40}-01-01`,
+        death: null,
+        parents: [],
+        spouses: [],
+        children: [],
+        confidence: '',
+        living: false,
+      },
+    ]);
+    assert.ok(text.includes(String(currentYear - 40)), 'expected the birth year to still be shown (privacy is opt-in)');
+    assert.ok(
+      warnings.some((w) => w.includes('I0001') && w.toLowerCase().includes('living')),
+      `expected a "double-check living:" warning, got: ${JSON.stringify(warnings)}`
+    );
+  });
+
+  check('a living: true or long-dead individual never triggers the possibly-living warning', () => {
+    const currentYear = new Date().getFullYear();
+    const { warnings } = buildMermaidFlowchart([
+      { id: 'I0001', name: 'Actually Living', gender: 'F', birth: `${currentYear - 40}-01-01`, death: null, parents: [], spouses: [], children: [], confidence: '', living: true },
+      { id: 'I0002', name: 'Long Dead', gender: 'M', birth: '1850', death: '1920', parents: [], spouses: [], children: [], confidence: '', living: false },
+      { id: 'I0003', name: 'No Birth On Record', gender: 'M', birth: null, death: null, parents: [], spouses: [], children: [], confidence: '', living: false },
+    ]);
+    assert.deepStrictEqual(warnings, [], `expected no possibly-living warnings, got: ${JSON.stringify(warnings)}`);
   });
 
   check('a dangling parents:/children:/spouses: reference is skipped with a warning, not a crash', () => {

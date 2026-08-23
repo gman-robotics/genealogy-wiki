@@ -93,12 +93,53 @@ function yearOf(raw) {
   return anyYear ? anyYear[1] : null;
 }
 
+// Defense-in-depth *warning* (never a silent redaction), mirroring
+// export-gedcom.js's warnIfPossiblyLiving: an individual not marked
+// `living: true` but with a birth year recent enough that they could
+// plausibly still be alive, and no `death:` recorded, previously rendered
+// its birth year in the diagram with zero signal that a human should
+// double-check `living:` (flagged in the PR #11 review — the exporter
+// already warns on this exact shape, the diagram generator silently did
+// not). Privacy stays opt-in via `living:` per agent/conventions.md
+// "Living Persons" — this still shows the year, it just stops being silent
+// about it.
+const POSSIBLY_LIVING_MAX_AGE_YEARS = 110;
+
+function warnIfPossiblyLiving(indi, warn) {
+  if (indi.living) return; // already redacted to "Living" in the label
+  if (indi.death) return;
+  const birthYear = yearOf(indi.birth);
+  if (birthYear === null) return;
+  const currentYear = new Date().getFullYear();
+  const impliedAge = currentYear - parseInt(birthYear, 10);
+  if (impliedAge >= 0 && impliedAge < POSSIBLY_LIVING_MAX_AGE_YEARS) {
+    warn(
+      `Individual ${indi.id} is not marked living: true and has no death: recorded, but its birth ` +
+        `(${indi.birth}) would make it only ~${impliedAge} year(s) old today — double-check whether ` +
+        'living: true and privacy redaction should apply (agent/conventions.md "Living Persons") before ' +
+        'treating this diagram as final. The birth year is still shown since privacy here is opt-in ' +
+        '(same warn-but-still-render behavior as scripts/export-gedcom.js\'s warnIfPossiblyLiving).'
+    );
+  }
+}
+
 // Per agent/generate-mermaid-tree.md "Build node labels": `{name}<br/>
 // {birth_year}-{death_year}`; living people show "Living" instead of dates
 // (agent/conventions.md "Living Persons": never expose private modern
 // details, prefer "Living" over an exact birth year); an optional short
 // confidence marker (`.` high, `?` low/speculative) per the skill's "Style
 // Guidelines".
+//
+// Should-fix (PR #11 review, "living names still print"): the convention
+// only redacts modern private *details* — birth/death dates, addresses,
+// phone numbers — for `living: true` people; it never asks for the
+// person's *name* to be withheld (agent/conventions.md "Living Persons"
+// lists dates/addresses/phone numbers, not names). This generator follows
+// that literally: the name always prints, even for living people, only
+// the date portion is replaced with "Living". If the project later wants
+// names redacted too for a shared/public tree, that is a house-convention
+// change to make in agent/conventions.md first, not a silent addition
+// here.
 function buildLabel(indi) {
   const namePart = sanitizeLabelText(indi.name || indi.fullname || indi.id);
   let datePart = '';
@@ -244,6 +285,7 @@ function buildMermaidFlowchart(individuals, { direction = 'TD' } = {}) {
 
   lines.push('    %% Nodes');
   for (const indi of sorted) {
+    warnIfPossiblyLiving(indi, warn);
     lines.push(`    ${indi.id}["${buildLabel(indi)}"]`);
   }
 
