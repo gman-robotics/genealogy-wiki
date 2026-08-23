@@ -77,6 +77,8 @@ Thistledown couple as `agent/standards/fixtures/valid.ged`, and
 ## Not in this wave
 
 Per the locked wave order ([issue #6](https://github.com/gman-robotics/genealogy-wiki/issues/6)):
-no web UI (W4), no separate family repo (W5). This exporter only reads the
-Markdown tree and writes `.ged` text; it has no UI and does not modify
-`individuals/`/`sources/`.
+no separate family repo (W5). This exporter only reads the Markdown tree
+and writes `.ged` text; it has no UI and does not modify
+`individuals/`/`sources/`. (Wave W4's static HTML + Mermaid tree diagrams
+are a separate tool — see [`diagrams/README.md`](diagrams/README.md) — and
+also only read the Markdown tree.)

@@ -121,9 +121,9 @@ otherwise, so both scripts are CI-friendly as-is (see
 
 ## Not in this wave
 
-Per the locked wave order: no web UI (W4), no family repo (W5). This linter
-only reads `.ged` files that already exist; it does not generate or modify
-any (see below for the wave-W3 tool that does).
+Per the locked wave order: no family repo (W5). This linter only reads
+`.ged` files that already exist; it does not generate or modify any (see
+below for the wave-W3 and wave-W4 tools that do).
 
 ## Export (wave W3)
 
@@ -178,6 +178,50 @@ against the wave W1/W2 Thistledown fixtures. `export-gedcom.test.js` (run via
 - two partners who declare the same `gender` still get exactly one `HUSB`
   and one `WIFE` (role labels, not a sex declaration), with a warning.
 
-Still not in this wave: no web UI (W4), no family repo (W5), no BCG GPS
-judgment (the exporter transcribes whatever `confidence`/`research_status`
-already exists — it never assesses or upgrades it).
+Still not in this wave: no family repo (W5), no BCG GPS judgment (the
+exporter transcribes whatever `confidence`/`research_status` already
+exists — it never assesses or upgrades it).
+
+## Tree diagrams (wave W4)
+
+[`generate-mermaid-tree.js`](generate-mermaid-tree.js) implements
+[issue #5](https://github.com/gman-robotics/genealogy-wiki/issues/5) ("W4:
+tree visualization UI") — the next step in issue #6's confirmed wave order
+(W1 → W2 → W3 → **W4** → W5), under that issue's W4 lock: **static HTML +
+Mermaid, in-repo**, no local server, no API keys, no in-page chat/model
+("message the project agent" is a later, separate channel — see the
+top-level `README.md`'s "Tree Viewer (W4)" section).
+
+It renders `individuals/*.md` (the same Markdown tree wave W3 exports) as a
+Mermaid `flowchart`, reusing [`export-gedcom.js`](export-gedcom.js)'s
+`loadIndividuals` Markdown loader, following the node/edge/style
+conventions already documented in
+[`../agent/generate-mermaid-tree.md`](../agent/generate-mermaid-tree.md)
+(name + birth–death year labels, "Living" instead of dates for
+`living: true` people, dashed spouse edges, male/female/living `classDef`
+styling). Three output formats — raw Mermaid source (`.mmd`), a
+GitHub-renderable Markdown wrapper (`.md`), and a self-contained static
+HTML viewer (`.html`) that loads the Mermaid *rendering library* from a CDN
+purely to draw the SVG.
+
+```bash
+# Regenerate every committed diagram under tree/diagrams/ (also runnable as
+# `npm run tree:diagrams`) — see tree/diagrams/README.md:
+node scripts/generate-tree-diagrams.js
+
+# Render one tree/format directly:
+node scripts/generate-mermaid-tree.js --individuals-dir individuals --format html --out out.html
+```
+
+`generate-mermaid-tree.test.js` (run via `npm test`) proves the real
+`individuals/` tree and the wave W1/W2/W3 Thistledown fixture tree both
+render byte-identical to their committed `tree/diagrams/*` files; that an
+empty (or missing) `individuals/` dir renders a minimal, node-free
+flowchart (no invented people); that a `living: true` individual's label
+never shows a birth/death year; that dangling or self-referential
+`parents:`/`children:`/`spouses:` links are skipped with a warning rather
+than crashing or drawing a self-loop; and that the generated HTML never
+embeds an actual chat widget, model call, or API key.
+
+Not in this wave: no chat box, no in-page model, no local server with
+keys, no family repo (W5).

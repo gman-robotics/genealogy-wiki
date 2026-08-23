@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Genealogy Wiki — Family Tree</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; color: #1a1a1a; background: #fff; }
+      h1 { font-size: 1.35rem; margin-bottom: 0.5rem; }
+      p.note { color: #555; max-width: 70ch; line-height: 1.5; }
+      pre.mermaid { background: #fafafa; padding: 1rem; border-radius: 8px; overflow: auto; }
+      code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Genealogy Wiki — Family Tree</h1>
+    <p class="note">
+      Static diagram generated from this repository's Markdown tree
+      (<code>agent/schema.md</code>) by
+      <code>scripts/generate-mermaid-tree.js</code>. Open this file directly
+      in a browser (double-click, or <code>file://</code>) — no local
+      server, no build step, no API keys. The Mermaid rendering
+      <em>library</em> loads from a CDN purely to draw the diagram as SVG;
+      this page has no chat box, no in-page model, and does not call any
+      LLM.
+    </p>
+      <p class="note">Rendered from this repository's own <code>individuals/</code> Markdown tree. Currently a single placeholder individual (<code>I0001</code>, no recorded relationships) — the diagram will grow automatically as real, sourced people are added.</p>
+    <pre class="mermaid">
+flowchart TD
+    %% Nodes
+    I0001["Example Person<br/>1850-1920 ?"]
+
+    %% Styling (agent/generate-mermaid-tree.md "Style Guidelines")
+    classDef male fill:#d6eaf8,stroke:#2980b9
+    classDef female fill:#f5eef8,stroke:#8e44ad
+    classDef living fill:#e8f8f5,stroke:#1abc9c
+    class I0001 male
+    </pre>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+  </body>
+</html>
