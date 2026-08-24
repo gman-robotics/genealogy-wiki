@@ -8,10 +8,12 @@
  *   - No FamilySearch / Ancestry / Find a Grave outbound links — see
  *     `isDisallowedExternalHost` below, applied to every `url:` field
  *     before it is ever turned into an <a href>.
- *   - No living-person private details: `renderDateCell` never receives a
- *     living individual's birth/death — callers must check `.living` first
- *     (see individualDetailPage / individualsListPage below), matching the
- *     same "Living" convention wave W3/W4 already use.
+ *   - No living-person private details: the frontmatter birth/death
+ *     date/place cells are withheld directly in individualDetailPage /
+ *     individualsListPage (matching the same "Living" convention wave
+ *     W3/W4 already use), AND the entire free-text Markdown `body` is
+ *     withheld too (`bodySectionFor`) — the body is unstructured prose, so
+ *     there is no reliable way to redact just the dates out of it.
  *   - No in-page model, chat, or API keys: this file never emits a
  *     <script> tag at all.
  */
@@ -207,6 +209,25 @@ export function individualsListPage(book: BookConfig, individuals: Individual[])
   );
 }
 
+// Living-person privacy applies to the whole page, not just the frontmatter
+// table: the Markdown `body` (narrative prose) is free text an agent or
+// human wrote directly into the file, and it is not parsed into structured
+// fields at all — there is no reliable way to scrub only the "dates" out of
+// arbitrary prose without a false sense of safety. Per PR #13's review
+// (a `living: true` file whose body says "Birth: 1995-06-15, Secret Town"
+// leaked both on `GET .../individuals/:id`), this withholds the entire body
+// for a living individual rather than attempting a partial redaction, the
+// same "withhold, don't try to launder" posture wave W3's GEDCOM exporter
+// already takes for BIRT/DEAT.
+function bodySectionFor(book: BookConfig, entity: { living?: boolean; body: string }): string {
+  if (entity.living) {
+    return `<h3>Markdown body</h3>
+     <p class="living-note">Living — Markdown body withheld (may contain vital-event dates/places not captured in frontmatter; see agent/conventions.md "Living Persons").</p>`;
+  }
+  return `<h3>Markdown body</h3>
+     <pre class="body-text">${linkifyWikilinksAndText(entity.body, book)}</pre>`;
+}
+
 export function individualDetailPage(book: BookConfig, indi: IndividualWithBody): string {
   const birthCell = indi.living ? '<span class="living-note">Living — private details withheld</span>' : escapeHtml(indi.birth ?? '(unknown)');
   const deathCell = indi.living ? '<span class="living-note">Living</span>' : escapeHtml(indi.death ?? '(unknown)');
@@ -236,8 +257,7 @@ export function individualDetailPage(book: BookConfig, indi: IndividualWithBody)
        <dt>Confidence</dt><dd>${escapeHtml(indi.confidence)}</dd>
        <dt>Research status</dt><dd>${escapeHtml(indi.research_status)}</dd>
      </dl>
-     <h3>Markdown body</h3>
-     <pre class="body-text">${linkifyWikilinksAndText(indi.body, book)}</pre>`
+     ${bodySectionFor(book, indi)}`
   );
 }
 
@@ -287,8 +307,7 @@ export function sourceDetailPage(book: BookConfig, source: SourceWithBody): stri
        <dt>Confidence</dt><dd>${escapeHtml(source.confidence)}</dd>
        <dt>People referenced</dt><dd>${idLinks(source.people, book, 'individuals')}</dd>
      </dl>
-     <h3>Markdown body</h3>
-     <pre class="body-text">${linkifyWikilinksAndText(source.body, book)}</pre>`
+     ${bodySectionFor(book, source)}`
   );
 }
 

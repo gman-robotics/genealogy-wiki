@@ -130,16 +130,22 @@ describe('routing', () => {
 
 describe('living-person privacy', () => {
   let tmpDir: string;
-  const book: BookConfig = {
-    slug: 'test-tmp',
-    title: 'Temp test book',
-    individualsDir: '',
-    sourcesDir: '',
-    description: 'unit-test-only fixture, never a real book',
-  };
+  let bookSlug: string;
+  const originalBooksLength = BOOKS.length;
 
+  // `route`/`handleRequest` look up the book by slug via `findBook(BOOKS)`,
+  // so proving the redaction on the real HTTP path (not just by calling
+  // individualDetailPage directly, which is what the PR #13 review flagged
+  // the previous version of this test for never doing) requires a
+  // temporary book registered in BOOKS itself, not just a local `book`
+  // object passed straight to a render function.
   beforeAll(() => {
     tmpDir = fs.mkdtempSync(path.join(ROOT, '.tmp-w6-test-'));
+    bookSlug = `test-tmp-${path.basename(tmpDir)}`;
+    // The Markdown *body* — free-text narrative, not a frontmatter field —
+    // is exactly what the review's must-fix probe planted: a living
+    // individual whose frontmatter birth/death is redacted correctly, but
+    // whose body text still spells out the same private date and place.
     fs.writeFileSync(
       path.join(tmpDir, 'I8001-living-test-person.md'),
       `---
@@ -161,22 +167,57 @@ updated: 2026-08-23
 ---
 
 # Living Test Person (I8001)
+
+Birth: 1995-06-15, Secret Town, Nowhere. This narrative repeats the private
+vital-event details in free text, exactly like a real person's biography
+might, to prove the HTTP response never leaks them even when they are not
+confined to the redacted frontmatter fields.
 `
     );
-    book.individualsDir = tmpDir;
+    BOOKS.push({
+      slug: bookSlug,
+      title: 'Temp test book (living-privacy probe)',
+      individualsDir: tmpDir,
+      sourcesDir: tmpDir,
+      description: 'unit-test-only fixture, never a real book',
+    });
   });
 
   afterAll(() => {
+    BOOKS.length = originalBooksLength;
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  test('a living: true individual never renders birth/death date or place', () => {
+  test('a living: true individual never renders birth/death date or place in the frontmatter table', () => {
     const [indi] = loadIndividualsWithBody(tmpDir);
     expect(indi.living).toBe(true);
+    const book: BookConfig = { slug: bookSlug, title: '', individualsDir: tmpDir, sourcesDir: tmpDir, description: '' };
     const html = individualDetailPage(book, indi as IndividualWithBody);
+    expect(html).toContain('Living');
+  });
+
+  test('MUST-FIX: a living individual with dates planted in the Markdown BODY does not leak them on GET, via the real HTTP handler', async () => {
+    const resp = handleRequest(
+      new Request(`http://127.0.0.1/${bookSlug}/individuals/I8001`, { method: 'GET' })
+    );
+    expect(resp.status).toBe(200);
+    const html = await resp.text();
     expect(html).not.toContain('1995-06-15');
     expect(html).not.toContain('Secret Town');
+    expect(html).not.toMatch(/Birth:\s*1995/);
     expect(html).toContain('Living');
+
+    // Also prove it through the pure `route` function directly, and on
+    // HEAD (which must not leak via headers/content-length shenanigans
+    // either — HEAD here returns no body at all).
+    const routed = route(`/${bookSlug}/individuals/I8001`);
+    expect(routed.body).not.toContain('1995-06-15');
+    expect(routed.body).not.toContain('Secret Town');
+
+    const headResp = handleRequest(
+      new Request(`http://127.0.0.1/${bookSlug}/individuals/I8001`, { method: 'HEAD' })
+    );
+    expect(await headResp.text()).toBe('');
   });
 });
 
