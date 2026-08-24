@@ -1,16 +1,26 @@
 /*
  * Markdown loader for the wave-W6 read-only web window (issue #12, parent
- * lock issue #6 — "this issue is the GO"). Deliberately reuses wave W3's
- * (`scripts/export-gedcom.js`) exported `parseFrontmatter` / `normalizeIndividual`
- * / `normalizeSource` / `idSortKey` — the exact same YAML-frontmatter parser
- * and field normalization (including the `living:` privacy coercion via
- * `isLivingTrue`, baked into `normalizeIndividual`) that wave W4's diagram
- * generator already reuses — rather than hand-rolling a second Markdown/YAML
- * parser for this wave. Only the trivial "list *.md files in a directory,
- * sorted" glue is repeated here (`readMarkdownDir` in export-gedcom.js is
- * not exported), and only because this wave additionally needs the raw
- * Markdown `body` text (to browse the narrative, not just the frontmatter)
- * which `loadIndividuals`/`loadSources` intentionally do not return.
+ * lock issue #6 — "this issue is the GO"). Deliberately reuses
+ * `scripts/markdown-tree.js`'s exported `parseFrontmatter` /
+ * `normalizeIndividual` / `normalizeSource` / `idSortKey` — the exact same
+ * YAML-frontmatter parser and field normalization (including the `living:`
+ * privacy coercion via `isLivingTrue`, baked into `normalizeIndividual`)
+ * that wave W3's exporter and wave W4's diagram generator already reuse —
+ * rather than hand-rolling a second Markdown/YAML parser for this wave.
+ * Only the trivial "list *.md files in a directory, sorted" glue is
+ * repeated here (`readMarkdownDir` in markdown-tree.js is not exported),
+ * and only because this wave additionally needs the raw Markdown `body`
+ * text (to browse the narrative, not just the frontmatter) which
+ * `loadIndividuals`/`loadSources` intentionally do not return.
+ *
+ * Deliberately requires the read-only markdown-tree module below, NOT the
+ * wave-W3 GEDCOM-exporter CLI module — the latter also contains a `main()`
+ * that writes a file to disk (gated behind `require.main === module`, but
+ * still present in the file this process would otherwise `require`). The
+ * read-only module contains no write/append/delete call anywhere at all,
+ * closing that "read-only process requires a write-capable module" smell
+ * at the source instead of relying on the guard (flagged in the PR #13
+ * review). See markdown-tree.js's own header comment for the full story.
  *
  * Read-only: every function here only calls `fs.readFileSync` / `fs.readdirSync`
  * / `fs.existsSync`. Nothing in this file (or anything it imports) ever
@@ -21,12 +31,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// export-gedcom.js is a plain CommonJS module (no TypeScript types published
+// markdown-tree.js is a plain CommonJS module (no TypeScript types published
 // for it, and this repo's zero-runtime-deps policy means no @types package
 // either) — `require` it directly rather than writing a parallel .d.ts that
 // could silently drift from the real exports.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const exportGedcom = require(path.join(__dirname, '..', 'scripts', 'export-gedcom.js'));
+const markdownTree = require(path.join(__dirname, '..', 'scripts', 'markdown-tree.js'));
 
 export const ROOT = path.join(__dirname, '..');
 
@@ -87,30 +97,30 @@ function listMarkdownFiles(dir: string): string[] {
  * wave W3/W4 use, instead of a page-local reimplementation.
  */
 export function loadIndividuals(dir: string): Individual[] {
-  return exportGedcom.loadIndividuals(dir);
+  return markdownTree.loadIndividuals(dir);
 }
 
 export function loadSources(dir: string): Source[] {
-  return exportGedcom.loadSources(dir);
+  return markdownTree.loadSources(dir);
 }
 
 export function idSortKey(id: string): number {
-  return exportGedcom.idSortKey(id);
+  return markdownTree.idSortKey(id);
 }
 
 /**
  * Like `loadIndividuals`, but also carries the raw Markdown body (the
  * "## Summary" / "## Life Events" / ... narrative) so the read-only window
  * can display more than the frontmatter table. Reuses `parseFrontmatter` +
- * `normalizeIndividual` (both exported by export-gedcom.js) verbatim.
+ * `normalizeIndividual` (both exported by markdown-tree.js) verbatim.
  */
 export function loadIndividualsWithBody(dir: string): IndividualWithBody[] {
   return listMarkdownFiles(dir)
     .map((f) => {
       const filePath = path.join(dir, f);
       const text = fs.readFileSync(filePath, 'utf8');
-      const { data, body } = exportGedcom.parseFrontmatter(text, filePath);
-      const individual = exportGedcom.normalizeIndividual(data, filePath) as Individual;
+      const { data, body } = markdownTree.parseFrontmatter(text, filePath);
+      const individual = markdownTree.normalizeIndividual(data, filePath) as Individual;
       return { ...individual, body, filePath };
     })
     .sort((a, b) => idSortKey(a.id) - idSortKey(b.id));
@@ -121,8 +131,8 @@ export function loadSourcesWithBody(dir: string): SourceWithBody[] {
     .map((f) => {
       const filePath = path.join(dir, f);
       const text = fs.readFileSync(filePath, 'utf8');
-      const { data, body } = exportGedcom.parseFrontmatter(text, filePath);
-      const source = exportGedcom.normalizeSource(data, filePath) as Source;
+      const { data, body } = markdownTree.parseFrontmatter(text, filePath);
+      const source = markdownTree.normalizeSource(data, filePath) as Source;
       return { ...source, body, filePath };
     })
     .sort((a, b) => idSortKey(a.id) - idSortKey(b.id));
