@@ -35,16 +35,55 @@ export function escapeHtml(value: unknown): string {
 // turn that into a clickable outbound link. Matches on the registrable
 // domain (and any subdomain of it), not a substring, so e.g.
 // "notancestry.com" is not falsely blocked and "sub.ancestry.com" is caught.
-const DISALLOWED_EXTERNAL_HOSTS = ['familysearch.org', 'ancestry.com', 'findagrave.com'];
+// Includes the common ccTLD/alt-TLD aliases flagged in the PR #13 review
+// (ancestry.co.uk, findagrave.org, familysearch.com), not just the ".com"/
+// ".org" spellings each site is best known by.
+const DISALLOWED_EXTERNAL_HOSTS = [
+  'familysearch.org',
+  'familysearch.com',
+  'ancestry.com',
+  'ancestry.co.uk',
+  'findagrave.com',
+  'findagrave.org',
+];
+
+// `new URL(rawUrl)` throws on a protocol-relative URL ("//host/path"), and
+// the PR #13 review found that the previous code treated that thrown error
+// as "not blocked" — the exact same fail-open bug applied to a trailing-dot
+// FQDN (`https://www.ancestry.com./x` parses fine, but its hostname is
+// `www.ancestry.com.`, which never equalled or ended with `.ancestry.com`).
+// This resolves protocol-relative URLs against an https base (this window
+// is only ever served over http(s), never `file://`, so that is the correct
+// resolution a browser would perform) and strips trailing dots before the
+// denylist comparison, so both bypasses are closed at the parsing step
+// rather than patched ad hoc at the comparison step.
+function parseAbsoluteHttpUrl(rawUrl: string): URL | null {
+  if (!rawUrl) return null;
+  const candidate = rawUrl.trim();
+  const normalized = candidate.startsWith('//') ? `https:${candidate}` : candidate;
+  let url: URL;
+  try {
+    url = new URL(normalized);
+  } catch {
+    return null;
+  }
+  // `javascript:`/`data:`/`vbscript:` etc. parse as valid URLs with an empty
+  // hostname, so they were never caught by the denylist check at all and
+  // fell straight through to renderUrl as a "safe, not on the list" link —
+  // restricting this window to only ever resolving http(s) URLs closes that
+  // hole regardless of what's on DISALLOWED_EXTERNAL_HOSTS.
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  return url;
+}
+
+function normalizeHostname(hostname: string): string {
+  return hostname.toLowerCase().replace(/\.+$/, '');
+}
 
 export function isDisallowedExternalHost(rawUrl: string): boolean {
-  if (!rawUrl) return false;
-  let hostname: string;
-  try {
-    hostname = new URL(rawUrl).hostname.toLowerCase();
-  } catch {
-    return false; // not a parseable absolute URL; renderUrl below will still just print it as text
-  }
+  const url = parseAbsoluteHttpUrl(rawUrl);
+  if (!url) return false;
+  const hostname = normalizeHostname(url.hostname);
   return DISALLOWED_EXTERNAL_HOSTS.some(
     (blocked) => hostname === blocked || hostname.endsWith(`.${blocked}`)
   );
@@ -134,7 +173,16 @@ function renderUrl(rawUrl: string): string {
   if (isDisallowedExternalHost(rawUrl)) {
     return `<em>(external link to a disallowed site omitted — this window never links to FamilySearch, Ancestry, or Find a Grave)</em>`;
   }
-  return `<a href="${escapeHtml(rawUrl)}" rel="noopener noreferrer">${escapeHtml(rawUrl)}</a>`;
+  const url = parseAbsoluteHttpUrl(rawUrl);
+  if (!url) {
+    // Anything that isn't a resolvable http(s) URL — plain citation text,
+    // a relative path, `javascript:`/`data:`/other schemes, or an
+    // unparseable protocol-relative host — is only ever printed as escaped
+    // text, never emitted as an `href`. This is the fail-closed default the
+    // old code's line-44 comment claimed but did not implement.
+    return escapeHtml(rawUrl);
+  }
+  return `<a href="${escapeHtml(url.toString())}" rel="noopener noreferrer">${escapeHtml(rawUrl)}</a>`;
 }
 
 export function homePage(books: BookConfig[]): string {

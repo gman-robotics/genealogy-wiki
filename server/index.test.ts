@@ -67,6 +67,96 @@ describe('isDisallowedExternalHost', () => {
     expect(isDisallowedExternalHost('https://example.org/citation')).toBe(false);
     expect(isDisallowedExternalHost('not a url')).toBe(false);
   });
+
+  test('blocks the ancestry.co.uk / findagrave.org / familysearch.com aliases', () => {
+    expect(isDisallowedExternalHost('https://www.ancestry.co.uk/search/x')).toBe(true);
+    expect(isDisallowedExternalHost('https://www.findagrave.org/memorial/1')).toBe(true);
+    expect(isDisallowedExternalHost('https://www.familysearch.com/tree/x')).toBe(true);
+  });
+
+  test('MUST-FIX (PR #13 review): protocol-relative URLs are resolved, not just failed-open', () => {
+    expect(isDisallowedExternalHost('//www.ancestry.com/family-tree/person/tree/1/person/2')).toBe(true);
+    expect(isDisallowedExternalHost('//familysearch.org/tree/x')).toBe(true);
+    expect(isDisallowedExternalHost('//findagrave.com/memorial/1')).toBe(true);
+    expect(isDisallowedExternalHost('//example.org/fine')).toBe(false);
+  });
+
+  test('MUST-FIX (PR #13 review): a trailing-dot FQDN still matches the registrable domain', () => {
+    expect(isDisallowedExternalHost('https://www.ancestry.com./tree')).toBe(true);
+    expect(isDisallowedExternalHost('https://ancestry.com./tree')).toBe(true);
+  });
+
+  test('MUST-FIX (PR #13 review): javascript:/data: URIs are not clickable, and are not "allowed" by omission', () => {
+    // These must never reach renderUrl as a clickable href at all (see the
+    // renderUrl test below) — isDisallowedExternalHost itself returning
+    // false for them is fine as long as parseAbsoluteHttpUrl also rejects
+    // the scheme, which is what actually keeps them out of an <a href>.
+    expect(isDisallowedExternalHost('javascript:alert(1)')).toBe(false);
+    expect(isDisallowedExternalHost('data:text/html,<script>alert(1)</script>')).toBe(false);
+  });
+});
+
+describe('renderUrl (via sourceDetailPage) fail-closed behavior', () => {
+  const book: BookConfig = BOOKS[0];
+
+  function sourceWithUrl(url: string): SourceWithBody {
+    return {
+      id: 'S8002',
+      title: 'Probe source',
+      type: 'other',
+      date: null,
+      place: '',
+      repository: '',
+      url,
+      quality: 'tertiary',
+      confidence: 'low',
+      people: [],
+      body: 'test fixture body',
+      filePath: '(in-memory test fixture, not a real file)',
+    };
+  }
+
+  function hrefs(html: string): string[] {
+    const re = /<a\b[^>]*\bhref="([^"]*)"/gi;
+    const found: string[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(html))) found.push(m[1]);
+    return found;
+  }
+
+  test('MUST-FIX (PR #13 review): protocol-relative and trailing-dot Ancestry/FS/FaG urls never become a clickable link', () => {
+    for (const url of [
+      '//www.ancestry.com/family-tree/person/tree/1/person/2',
+      '//familysearch.org/tree/x',
+      '//findagrave.com/memorial/1',
+      'https://www.ancestry.com./tree',
+    ]) {
+      const html = sourceDetailPage(book, sourceWithUrl(url));
+      // Real navigation links (header/crumbs, e.g. href="/") are expected;
+      // none of them may point at the disallowed site.
+      for (const href of hrefs(html)) {
+        expect(href.toLowerCase()).not.toContain('ancestry.com');
+        expect(href.toLowerCase()).not.toContain('familysearch.org');
+        expect(href.toLowerCase()).not.toContain('findagrave.com');
+      }
+    }
+  });
+
+  test('MUST-FIX (PR #13 review): javascript:/data: URIs are never emitted as a clickable href', () => {
+    for (const url of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>']) {
+      const html = sourceDetailPage(book, sourceWithUrl(url));
+      for (const href of hrefs(html)) {
+        expect(href).not.toMatch(/^javascript:/i);
+        expect(href).not.toMatch(/^data:/i);
+      }
+      expect(html).not.toContain('<script>');
+    }
+  });
+
+  test('a plain http(s) url to an allowed host still renders as a real clickable link', () => {
+    const html = sourceDetailPage(book, sourceWithUrl('https://example.org/citation/1'));
+    expect(hrefs(html)).toContain('https://example.org/citation/1');
+  });
 });
 
 describe('routing', () => {
