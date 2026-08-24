@@ -158,15 +158,58 @@ describe('correctField', () => {
     ).toThrow(ToolRefusalError);
   });
 
-  test('a boolean field must be corrected with exactly "true"/"false"', () => {
+  // "Blair probe" (PR #15 review, must-fix #1): correct-field previously
+  // only refused writing `living` when the person was *already* living —
+  // it happily wrote `living: true` onto a deceased fixture, then refused
+  // to undo it (the "already living" refusal fired on the very next call,
+  // trapping the record). `living` is now refused as a target field
+  // outright, in both directions, regardless of the person's current
+  // status or the stated old value — see `PROTECTED_INDIVIDUAL_FIELDS` in
+  // `lib/individual-fields.ts`.
+  test('Blair probe, direction 1: refuses to correct "living" from false to true on a non-living person', () => {
+    const before = readIndividual('I9001');
     expect(() =>
       correctField({
         individualsDir: book.individualsDir,
         personId: 'I9001',
         field: 'living',
         oldValue: 'false',
-        newValue: 'nope',
+        newValue: 'true',
       })
     ).toThrow(ToolRefusalError);
+    expect(readIndividual('I9001')).toBe(before);
+  });
+
+  test('Blair probe, direction 2: refuses to correct "living" from true back to false — both directions refuse', () => {
+    const livingFixturePath = path.join(book.individualsDir, 'I8002-living-fixture.md');
+    fs.writeFileSync(
+      livingFixturePath,
+      '---\nid: I8002\nname: "Living Fixture Two"\ngender: F\nbirth: 1999-01-01\nbirth_place: ""\ndeath: \ndeath_place: ""\nparents: []\nspouses: []\nchildren: []\nconfidence: high\nresearch_status: living\nsources: []\nliving: true\nupdated: 2026-08-23\n---\n\n# Living Fixture Two (I8002)\n'
+    );
+    const before = fs.readFileSync(livingFixturePath, 'utf8');
+    expect(() =>
+      correctField({
+        individualsDir: book.individualsDir,
+        personId: 'I8002',
+        field: 'living',
+        oldValue: 'true',
+        newValue: 'false',
+      })
+    ).toThrow(ToolRefusalError);
+    expect(fs.readFileSync(livingFixturePath, 'utf8')).toBe(before);
+  });
+
+  test('refuses to correct an enum field to an invented value not in agent/schema.md', () => {
+    const before = readIndividual('I9001');
+    expect(() =>
+      correctField({
+        individualsDir: book.individualsDir,
+        personId: 'I9001',
+        field: 'confidence',
+        oldValue: 'low',
+        newValue: 'extremely-sure',
+      })
+    ).toThrow(ToolRefusalError);
+    expect(readIndividual('I9001')).toBe(before);
   });
 });

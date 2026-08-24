@@ -68,18 +68,35 @@ person) prints `REFUSED: ...` to stderr and exits `1`.
 ## Hard scope locks (from the ticket), and how each is enforced
 
 - **No FamilySearch/Ancestry/Find a Grave sync.** `attach-evidence`'s
-  `--source-url` is checked against the same three-site denylist (plus
-  `.co.uk`/`.org`/`.com` aliases, protocol-relative and trailing-dot
-  bypasses closed the same way) wave W6's read-only window already uses —
-  see [`lib/disallowed-hosts.ts`](lib/disallowed-hosts.ts)'s own header
-  comment for why this is a deliberate duplicate of `server/render.ts`'s
-  list rather than an import from it.
+  `--source-url` is checked against
+  [`lib/disallowed-hosts.ts`](lib/disallowed-hosts.ts) — FamilySearch and
+  Find a Grave (plus their `.org`/`.com` aliases) are an explicit host
+  list, same as wave W6's read-only window. **Ancestry is not** — this
+  lock is "no sync with Ancestry the company," and Ancestry operates the
+  same product under a second-level `ancestry` label across many country
+  TLDs (`.com`, `.co.uk`, `.ca`, `.com.au`, `.de`, ...), so
+  `isDisallowedExternalHost` matches that label under *any* TLD instead of
+  enumerating each market one by one (which is exactly how `ancestry.ca`/
+  `ancestry.com.au`/`ancestry.de` slipped through the original six-host
+  list borrowed from `server/render.ts` — see the PR #15 review).
+  Ancestry-owned properties that don't carry the `ancestry` label at all
+  (`ancestrylibrary.com`, `ancestrylibraryedition.co.uk`, `fold3.com`) are
+  a separate explicit entry. `tools/` and `server/` intentionally no
+  longer share one literal list — see `lib/disallowed-hosts.ts`'s header
+  comment for why the two protocols diverged on purpose.
 - **No private repo, no living people.** Every tool defaults to, and this
   wave's tests only exercise, the public Thistledown fixture book. All
   three verbs refuse outright — before writing anything — the moment
   either individual involved has `living: true` (`agent/conventions.md`
   "Living Persons"); this wave never writes living-person data at all,
-  even redacted.
+  even redacted. `living` itself is additionally a **protected, not
+  writable, field**: neither `correct-field --field living` nor
+  `attach-evidence --conclusion-field living` will ever set it, in either
+  direction, regardless of the person's current status or the stated old
+  value — see [`lib/individual-fields.ts`](lib/individual-fields.ts)'s
+  `PROTECTED_INDIVIDUAL_FIELDS` (PR #15 review must-fix: this used to be
+  writable to `true` on a non-living record, which then permanently
+  refused every further correction to that record).
 - **No in-page chat.** These are TypeScript modules with a thin CLI
   wrapper (`cli.ts`); nothing here serves HTTP, and nothing under
   `server/` (wave W6) imports from `tools/`, or vice versa —
@@ -102,7 +119,15 @@ person) prints `REFUSED: ...` to stderr and exits `1`.
   caller-supplied dirs" test hashes this repo's real `individuals/`,
   `sources/`, and the committed Thistledown fixtures before and after a
   full attach → correct → resolve-identity run and asserts the hashes are
-  unchanged.
+  unchanged. Every quoted YAML string value (`title`/`place`/`repository`/
+  `url`) escapes embedded `"` before being written, so a `--source-url`
+  or `--title` containing a literal quote character can never break the
+  frontmatter block the rest of the stack parses (PR #15 review
+  should-fix: `url:` was the one field that had been left unescaped).
+  [`tools/lib/test-fixtures.ts`](lib/test-fixtures.ts)'s throwaway tmp
+  book copies (`.tmp-w7-test-*` at the repo root) are `.gitignore`d, so a
+  crashed/killed `bun test tools` run can't leave a writable book copy
+  next to the real `individuals/`/`sources/` for `git status` to pick up.
 - **Cite, never paste, Evidence Explained / *Genealogy Standards*.**
   `attach-evidence --source-file` never copies the file's content into
   the repository — only its basename, byte length, and a SHA-256 hash are
@@ -117,8 +142,20 @@ person) prints `REFUSED: ...` to stderr and exits `1`.
   file left untouched, whenever the caller's `--old` does not exactly
   match the field's current on-disk value, the person id resolves to
   zero or more-than-one files, the field is not one of
-  `agent/schema.md`'s declared individual frontmatter fields, or the
-  field is the immutable `id`.
+  `agent/schema.md`'s declared individual frontmatter fields, the field
+  is the immutable `id` or the protected `living`, or (for an `enum`
+  field — `gender`/`confidence`/`research_status`) `--new` is not one of
+  that field's declared values.
+- **Fail before writing, not partway through.** `attach-evidence`'s
+  `--type`/`--quality`/`--confidence` are validated against
+  `agent/schema.md`'s enums before the new source file is created, and a
+  `--conclusion-field` that names a real, known individual field the
+  target person's frontmatter simply never declared (an optional field,
+  e.g. `occupation`) is refused before any write — not after the source
+  file and the person's `sources:`/"## Sources & Evidence" line were
+  already written and then a generic parse error was thrown partway into
+  applying the conclusion (PR #15 review should-fix: this used to leave a
+  cited-but-conclusion-less source behind on I9003).
 - **No silent merge (resolve-identity).** Calling `resolve-identity`
   without `--pick` never writes anything — it only returns a
   side-by-side field comparison ("ask which"). A merge requires `--pick`
