@@ -1,0 +1,24 @@
+name: W7 verb tools
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # Pinned (not "latest") for reproducibility, same as the wave-W6
+          # workflow this one mirrors.
+          bun-version: "1.4.0"
+
+      - name: Prove the three verb tools (attach/correct/resolve-identity: apply-vs-propose, refuse-if-ambiguous, no-silent-merge)
+        run: bun test tools
+
+      - name: Prove the tools never mutate the committed fixtures or touch server/
+        run: bun test tools/filesystem-safety.test.ts

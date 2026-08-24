@@ -4,3 +4,8 @@
 !.env.example
 !**/.env.example
 
+# W7 tool tests (tools/lib/test-fixtures.ts) mkdtempSync a throwaway
+# Thistledown copy under the repo root so `bun test tools` never mutates
+# the committed fixtures; a crashed/killed test run can leave one behind.
+.tmp-w7-test-*
+
