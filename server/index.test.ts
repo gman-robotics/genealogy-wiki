@@ -22,7 +22,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { route, handleRequest } from './index';
+import { route, handleRequest, isWildcardHostname, HOSTNAME } from './index';
 import { BOOKS, loadIndividualsWithBody, ROOT } from './loader';
 import {
   individualDetailPage,
@@ -353,23 +353,97 @@ describe('disallowed external link filtering', () => {
   });
 });
 
+describe('bind-address safety', () => {
+  test('should-fix (PR #13 review): HOSTNAME defaults to loopback, not a wildcard/any-interface address', () => {
+    // This process was not started with a HOST env override in this test
+    // run, so the exported HOSTNAME must be the documented 127.0.0.1
+    // default — proving the default in code, not just in a comment (the
+    // review noted "no test asserts server.hostname").
+    if (!process.env.HOST) {
+      expect(HOSTNAME).toBe('127.0.0.1');
+    }
+    expect(isWildcardHostname(HOSTNAME)).toBe(false);
+  });
+
+  test('isWildcardHostname recognizes IPv4/IPv6 any-interface addresses and rejects loopback/normal hosts', () => {
+    expect(isWildcardHostname('0.0.0.0')).toBe(true);
+    expect(isWildcardHostname('::')).toBe(true);
+    expect(isWildcardHostname('[::]')).toBe(true);
+    expect(isWildcardHostname('127.0.0.1')).toBe(false);
+    expect(isWildcardHostname('localhost')).toBe(false);
+    expect(isWildcardHostname('example.org')).toBe(false);
+  });
+});
+
 describe('filesystem safety', () => {
   test('server source files never call a filesystem write/append/delete function', () => {
+    // Expanded per the PR #13 review, which flagged that the previous list
+    // missed writeFile/appendFile (the non-Sync/callback and promise
+    // forms), rename(Sync), unlink (non-Sync), rm/rmdir (non-Sync), mkdir,
+    // copyFile, and createWriteStream — any of which would let this
+    // "read-only" server mutate a file just as much as writeFileSync would.
     const forbidden = [
       'writeFileSync',
+      'fs.writeFile(',
       'appendFileSync',
+      'fs.appendFile(',
+      'renameSync',
+      'fs.rename(',
       'unlinkSync',
+      'fs.unlink(',
       'rmSync',
+      'fs.rm(',
       'rmdirSync',
+      'fs.rmdir(',
+      'mkdirSync',
+      'fs.mkdir(',
+      'copyFileSync',
+      'fs.copyFile(',
+      'createWriteStream',
       'Bun.write(',
       'fs.promises.writeFile',
       'fs.promises.appendFile',
+      'fs.promises.rename',
+      'fs.promises.unlink',
+      'fs.promises.rm',
+      'fs.promises.mkdir',
     ];
     for (const file of ['index.ts', 'loader.ts', 'render.ts']) {
       const text = fs.readFileSync(path.join(__dirname, file), 'utf8');
       for (const token of forbidden) {
         expect(text).not.toContain(token);
       }
+    }
+  });
+
+  test('loader.ts requires the read-only markdown-tree module, never the write-capable export-gedcom CLI', () => {
+    // scripts/export-gedcom.js's CLI main() calls fs.writeFileSync/mkdirSync
+    // (gated behind require.main === module, but still present in that
+    // file). server/loader.ts must require scripts/markdown-tree.js
+    // instead — a module that contains no write/append/delete call at all
+    // — so this read-only process never even imports a write-capable file
+    // (PR #13 review: "Dependency Rule smell").
+    const loaderText = fs.readFileSync(path.join(__dirname, 'loader.ts'), 'utf8');
+    expect(loaderText).toMatch(/require\([^)]*markdown-tree\.js[^)]*\)/);
+    expect(loaderText).not.toMatch(/require\([^)]*export-gedcom[^)]*\)/);
+
+    const markdownTreeText = fs.readFileSync(
+      path.join(__dirname, '..', 'scripts', 'markdown-tree.js'),
+      'utf8'
+    );
+    const forbidden = [
+      'writeFileSync',
+      'fs.writeFile(',
+      'appendFile',
+      'mkdirSync',
+      'fs.mkdir(',
+      'unlink',
+      'rmSync',
+      'fs.rm(',
+      'rmdir',
+    ];
+    for (const token of forbidden) {
+      expect(markdownTreeText).not.toContain(token);
     }
   });
 

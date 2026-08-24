@@ -13,7 +13,9 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          # Pinned (not "latest") for reproducibility — an unpinned CI
+          # toolchain version was flagged in the PR #13 review.
+          bun-version: "1.4.0"
 
       - name: Prove the read-only window (routing, privacy, no-writes, no fact-table edits)
         run: bun test server

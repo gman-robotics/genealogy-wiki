@@ -1,27 +1,39 @@
 /*
  * Wave-W6 read-only web window (issue #12, parent lock issue #6 — "this
  * issue is the GO"). A small Bun/TypeScript HTTP server that reads
- * individuals/*.md + sources/*.md (via server/loader.ts, which reuses wave
- * W3's export-gedcom.js parser) at request time and renders a browsable,
- * read-only view — no hand-edited HTML, no regenerating static pages by
- * hand the way wave W4's diagrams are regenerated.
+ * individuals/*.md + sources/*.md (via server/loader.ts, which reuses
+ * scripts/markdown-tree.js's read-only parser — split out of wave W3's
+ * export-gedcom.js specifically so this server never requires a module
+ * that also contains a filesystem write call) at request time and renders
+ * a browsable, read-only view — no hand-edited HTML, no regenerating
+ * static pages by hand the way wave W4's diagrams are regenerated.
  *
  * Hard scope locks from the ticket (see also server/README.md):
  *   - Read-only: only GET/HEAD are served; every other method gets 405.
  *     Nothing in this file (or loader.ts / render.ts) ever calls a
- *     filesystem write/append/delete function.
+ *     filesystem write/append/delete function, and loader.ts requires
+ *     only scripts/markdown-tree.js (no write call anywhere in that file),
+ *     never the write-capable scripts/export-gedcom.js CLI.
  *   - No fact-table edits, no attach/correct/merge verbs anywhere.
  *   - No FamilySearch/Ancestry/Find a Grave outbound links (enforced in
- *     render.ts's isDisallowedExternalHost, applied to every rendered URL).
+ *     render.ts's isDisallowedExternalHost, applied to every rendered URL;
+ *     only ever resolves http(s) URLs, so javascript:/data:/protocol-
+ *     relative/trailing-dot bypasses are closed at the parsing step).
  *   - No private repo: only this public template's own individuals/+sources/
  *     and the Thistledown fixtures are browsable (server/loader.ts's BOOKS).
  *   - No living people's private details: living: true individuals never
- *     render birth/death dates or places (render.ts).
+ *     render birth/death dates/places OR the free-text Markdown body
+ *     (render.ts's bodySectionFor withholds the whole body, since prose
+ *     isn't structured enough to redact just the dates out of).
  *   - No in-page model, chat, or API keys: render.ts never emits a
- *     <script> tag, and this server has zero runtime dependencies beyond
- *     Bun's own standard library plus this repo's existing export-gedcom.js.
- *   - Binds to localhost only by default — this is a *local* read-only
- *     window, not a public deployment.
+ *     <script> tag, this server has zero runtime dependencies beyond
+ *     Bun's own standard library plus this repo's scripts/markdown-tree.js,
+ *     and there is deliberately no `/:book/diagram.html` route (that file
+ *     embeds a Mermaid CDN <script>; only the script-free `.md` diagram
+ *     source is served — see `route` below).
+ *   - Binds to `HOSTNAME` (below), which defaults to `127.0.0.1` and is
+ *     never `0.0.0.0` unless a caller explicitly overrides `HOST` — this is
+ *     a *local* read-only window, not a public deployment.
  */
 
 import fs from 'node:fs';
@@ -35,8 +47,28 @@ import {
 } from './loader';
 import * as render from './render';
 
-const PORT = Number(process.env.PORT ?? 4000);
-const HOSTNAME = process.env.HOST ?? '127.0.0.1';
+const DEFAULT_HOSTNAME = '127.0.0.1';
+export const PORT = Number(process.env.PORT ?? 4000);
+export const HOSTNAME = process.env.HOST ?? DEFAULT_HOSTNAME;
+
+// Wildcard/any-interface addresses (IPv4 0.0.0.0, IPv6 ::/[::]) turn this
+// *local* read-only window into one reachable from every network interface
+// on the machine — never the default, but an explicit `HOST` override can
+// still ask for it. Warn loudly rather than silently complying, so binding
+// wide-open is a decision someone has to notice, not a typo (should-fix
+// from the PR #13 review: "do not bind HOST=0.0.0.0 by default" — the
+// default was already 127.0.0.1, but nothing flagged an explicit override).
+const WILDCARD_HOSTNAMES = new Set(['0.0.0.0', '::', '[::]']);
+export function isWildcardHostname(hostname: string): boolean {
+  return WILDCARD_HOSTNAMES.has(hostname.trim().toLowerCase());
+}
+if (isWildcardHostname(HOSTNAME)) {
+  console.warn(
+    `WARNING: HOST=${HOSTNAME} binds this read-only window to every network interface, ` +
+      `not just localhost. The default is ${DEFAULT_HOSTNAME}; only override HOST this way if you ` +
+      'have deliberately decided to expose it beyond this machine.'
+  );
+}
 
 interface RenderResult {
   status: number;
