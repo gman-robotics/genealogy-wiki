@@ -47,6 +47,16 @@ High-level view of the state of the wiki. Updated by the Family History Agent af
   Issue #6 (wave order) remains open per its own "Done when" — issue #5
   itself also stays open pending human/project-owner sign-off; W5 (private
   family repo) is still not started.
+- W6 (#12): read-only Bun/TS web window (`server/`, `npm run w6:serve` /
+  `npm run test:w6`) over `individuals/`+`sources/` and the Thistledown
+  fixtures. No fact-table edits, no FamilySearch/Ancestry/Find a Grave
+  links, no living-person leakage (frontmatter or free-text body), no
+  in-page model/chat, binds to loopback by default.
+- W7 (#14): three deterministic verb tools (`tools/`, `npm run
+  test:w7`) — attach evidence (cite a new source, apply/propose a fact),
+  correct a field (compare-and-swap; refuses if ambiguous), and resolve
+  identity (no silent merge; requires an explicit pick). CLI/module only,
+  Thistledown fixture book only; W6's read-only server is untouched.
 
 ## Next Recommended Actions
 

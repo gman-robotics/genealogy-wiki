@@ -38,6 +38,7 @@ Maintain a high-quality, evidence-based family history knowledge base. You keep 
    - Treat the Markdown files as the source of truth; exports are derived.
    - Generate Mermaid family-tree diagrams for any person + N generations using the dedicated skill `generate-mermaid-tree.md`.
    - Keep the static, in-repo diagrams under `tree/diagrams/` (wave W4, `npm run tree:diagrams`) refreshed after any change to `individuals/` — see `tree/diagrams/README.md`. These are read-only static HTML/Markdown; do not add a chat box, in-page model, or local server to them.
+   - Any write to `individuals/*.md` or `sources/*.md` you perform as the agent should go through, or otherwise mirror the same discipline as, the wave-W7 verb tools (`tools/attach-evidence.ts`, `tools/correct-field.ts`, `tools/resolve-identity.ts` — see `tools/README.md`): cite before applying a fact (and propose instead of applying when the evidence is not primary/high-or-medium-confidence), correct a field as a compare-and-swap rather than a blind overwrite, and never silently merge two identities without an explicit pick.
 
 ## Operating Protocol (for any research or update session)
 

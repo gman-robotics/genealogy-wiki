@@ -34,6 +34,7 @@ genealogy-wiki/
 │   └── fixtures/         # Wave W3 export proof (Thistledown Markdown tree -> GEDCOM)
 ├── scripts/              # GEDCOM linter (W2) + GEDCOM export (W3) + Mermaid diagram generator (W4), no runtime deps
 ├── server/               # Read-only Bun/TS web window over individuals/+sources/ (wave W6)
+├── tools/                # Attach-evidence / correct-field / resolve-identity CLI tools, Thistledown-only (wave W7)
 └── agent/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
@@ -162,6 +163,36 @@ links, no private repo, and living people never show a birth/death date or
 place. See [`server/README.md`](server/README.md) for the full picture.
 This wave's parent ticket, [issue #6](https://github.com/gman-robotics/genealogy-wiki/issues/6),
 stays open — this wave does not close it.
+
+## Three Verb Tools (W7)
+
+[`tools/`](tools/README.md) implements
+[issue #14](https://github.com/gman-robotics/genealogy-wiki/issues/14)
+("W7: Three verb tools") — three small, deterministic Bun/TypeScript
+tools (a CLI, or callable directly from tests; never a web form) that
+**write** to `individuals/*.md` + `sources/*.md`, scoped to the
+Thistledown fictional fixture book only:
+
+```bash
+npm run w7:attach-evidence -- --title "..." --type church --quality primary --confidence high --source-url https://example.org/x --person I9002
+npm run w7:correct-field   -- --person I9003 --field death_place --old "Farview, Fiction County, Elsewhere" --new "Newview, Fiction County, Elsewhere"
+npm run w7:resolve-identity -- --id-a I9001 --id-b I9002          # "ask which" — writes nothing without --pick
+npm run test:w7                                                   # bun test tools
+```
+
+**Attach evidence** cites a new source (from a URL or a local file — the
+file's *content* is never copied in, only its name + SHA-256 hash, so
+citing can never become pasting Evidence Explained or another
+copyrighted work) and either applies or proposes an optional fact.
+**Correct a field** is compare-and-swap: it refuses instead of
+overwriting whenever the stated old value, the person id, or the field
+name doesn't check out. **Resolve identity** never merges silently — no
+`--pick`, no write; an explicit pick is required, and the losing record
+is never deleted. All three refuse outright on a `living: true`
+individual, and none of them touch a FamilySearch/Ancestry/Find a Grave
+URL. Wave W6's read-only server is untouched by this wave — see
+[`tools/README.md`](tools/README.md) for the full lock-by-lock
+breakdown. Issue #6 (the parent Wayfinder ticket) stays open.
 
 ## License / Usage
 
