@@ -2,12 +2,14 @@
   "name": "genealogy-wiki",
   "version": "0.0.0",
   "private": true,
-  "description": "Agent-maintained genealogy wiki template — GEDCOM 7.0.18 fixture linter (wave W2) + Markdown-to-GEDCOM export (wave W3).",
+  "description": "Agent-maintained genealogy wiki template — GEDCOM 7.0.18 fixture linter (wave W2) + Markdown-to-GEDCOM export (wave W3) + tree diagrams (wave W4) + read-only web window (wave W6).",
   "scripts": {
     "test": "node scripts/lint-fixtures.test.js && node scripts/export-gedcom.test.js && node scripts/generate-mermaid-tree.test.js",
     "lint:gedcom": "node scripts/lint-gedcom.js",
     "export:gedcom": "node scripts/export-gedcom.js --out tree/tree.ged",
-    "tree:diagrams": "node scripts/generate-tree-diagrams.js"
+    "tree:diagrams": "node scripts/generate-tree-diagrams.js",
+    "w6:serve": "bun run server/index.ts",
+    "test:w6": "bun test server"
   },
   "engines": {
     "node": ">=18"

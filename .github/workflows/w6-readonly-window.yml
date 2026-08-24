@@ -1,0 +1,36 @@
+name: W6 read-only window
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # Pinned (not "latest") for reproducibility — an unpinned CI
+          # toolchain version was flagged in the PR #13 review.
+          bun-version: "1.4.0"
+
+      - name: Prove the read-only window (routing, privacy, no-writes, no fact-table edits)
+        run: bun test server
+
+      - name: Smoke-test the server actually boots and serves GET, rejects POST
+        run: |
+          PORT=4321 bun run server/index.ts &
+          server_pid=$!
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null http://127.0.0.1:4321/; then break; fi
+            sleep 0.25
+          done
+          status_home=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4321/)
+          status_post=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:4321/thistledown/individuals/I9001)
+          kill "$server_pid"
+          echo "home=$status_home post=$status_post"
+          test "$status_home" = "200"
+          test "$status_post" = "405"

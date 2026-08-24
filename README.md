@@ -33,6 +33,7 @@ genealogy-wiki/
 │   ├── diagrams/         # Static HTML + Mermaid tree diagrams, derived from individuals/ (wave W4)
 │   └── fixtures/         # Wave W3 export proof (Thistledown Markdown tree -> GEDCOM)
 ├── scripts/              # GEDCOM linter (W2) + GEDCOM export (W3) + Mermaid diagram generator (W4), no runtime deps
+├── server/               # Read-only Bun/TS web window over individuals/+sources/ (wave W6)
 └── agent/
     ├── skill.md                  # Specialist agent instructions
     ├── schema.md                 # Exact field definitions
@@ -137,6 +138,30 @@ npm run tree:diagrams   # regenerate tree/diagrams/*.{mmd,md,html} from individu
   in-page model, and no live agent widget here. To ask the project's agent
   a question about this tree, message it through its normal (separate,
   later) channel — that is not a feature of this page.
+
+## Read-only Web Window (W6)
+
+[`server/`](server/README.md) implements
+[issue #12](https://github.com/gman-robotics/genealogy-wiki/issues/12)
+("W6: Read-only Thistledown window") — a small **Bun/TypeScript** HTTP
+server that reads `individuals/*.md` + `sources/*.md` at request time
+(reusing `scripts/markdown-tree.js`'s read-only parser, split out of wave
+W3's `scripts/export-gedcom.js` specifically so this read-only server never
+requires a module that can also write a file) and renders a browsable,
+read-only view — no hand-edited HTML, and nothing on the page can write a
+file.
+
+```bash
+npm run w6:serve   # http://127.0.0.1:4000/ — requires Bun (bun.sh)
+npm run test:w6    # bun test server
+```
+
+Same locks as the tree viewer above, plus a few of its own: no fact-table
+edits, no attach/correct/merge verbs, no FamilySearch/Ancestry/Find a Grave
+links, no private repo, and living people never show a birth/death date or
+place. See [`server/README.md`](server/README.md) for the full picture.
+This wave's parent ticket, [issue #6](https://github.com/gman-robotics/genealogy-wiki/issues/6),
+stays open — this wave does not close it.
 
 ## License / Usage
 
