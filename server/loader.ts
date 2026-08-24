@@ -144,8 +144,17 @@ export interface BookConfig {
   individualsDir: string;
   sourcesDir: string;
   description: string;
-  /** Existing wave-W4 static diagram files (already-generated, never regenerated here). */
-  diagram?: { md: string; html: string };
+  /**
+   * Existing wave-W4 static diagram Markdown file (already-generated, never
+   * regenerated here). Deliberately `md` only, not `html`: the generated
+   * `.html` sibling embeds a `<script type="module">` that imports Mermaid
+   * from a CDN (`tree/diagrams/*.html`), which contradicts this window's
+   * "zero <script> tags anywhere" lock — see server/index.ts's `route` and
+   * server/README.md. That file is still reachable directly from the repo
+   * (or `file://` locally, per tree/diagrams/README.md); this window just
+   * does not proxy it.
+   */
+  diagram?: { md: string };
 }
 
 // Same two Markdown trees wave W4's generate-tree-diagrams.js already
@@ -166,7 +175,6 @@ export const BOOKS: BookConfig[] = [
       'I9001-I9003), reused verbatim from the wave W1/W2/W3 fixtures. Not real people.',
     diagram: {
       md: path.join(ROOT, 'tree', 'diagrams', 'thistledown.md'),
-      html: path.join(ROOT, 'tree', 'diagrams', 'thistledown.html'),
     },
   },
   {
@@ -179,7 +187,6 @@ export const BOOKS: BookConfig[] = [
       'I0001 placeholder. The private family book is a later, separate repository (wave W5).',
     diagram: {
       md: path.join(ROOT, 'tree', 'diagrams', 'wiki-tree.md'),
-      html: path.join(ROOT, 'tree', 'diagrams', 'wiki-tree.html'),
     },
   },
 ];

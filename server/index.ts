@@ -85,10 +85,9 @@ export function route(pathname: string): RenderResult {
   if (segments.length === 1) {
     const individualCount = loadIndividuals(book.individualsDir).length;
     const sourceCount = loadSources(book.sourcesDir).length;
-    const diagramLinks: { md?: string; html?: string } = {};
-    if (book.diagram) {
-      if (fs.existsSync(book.diagram.md)) diagramLinks.md = `/${book.slug}/diagram.md`;
-      if (fs.existsSync(book.diagram.html)) diagramLinks.html = `/${book.slug}/diagram.html`;
+    const diagramLinks: { md?: string } = {};
+    if (book.diagram && fs.existsSync(book.diagram.md)) {
+      diagramLinks.md = `/${book.slug}/diagram.md`;
     }
     return ok(render.bookOverviewPage(book, individualCount, sourceCount, diagramLinks));
   }
@@ -102,16 +101,21 @@ export function route(pathname: string): RenderResult {
   }
 
   // Read-only pass-through of the already-generated wave-W4 static diagram
-  // files (tree/diagrams/*): this never (re)generates them, it only serves
-  // bytes that already exist on disk, same "regenerate with npm run
-  // tree:diagrams, don't hand-edit" ownership as before.
+  // Markdown file (tree/diagrams/*.md): this never (re)generates it, it
+  // only serves bytes that already exist on disk, same "regenerate with
+  // npm run tree:diagrams, don't hand-edit" ownership as before.
+  //
+  // Deliberately no `/:book/diagram.html` route: that sibling file embeds a
+  // `<script type="module">` CDN import for Mermaid (tree/diagrams/*.html),
+  // and this window's hard scope lock is "zero <script> tags anywhere" —
+  // proxying that file through this server would make that claim false on
+  // a route this wave added (flagged in the PR #13 review). The `.html`
+  // file is still directly reachable from the repo / `file://`, same as
+  // before wave W6 existed; this window simply does not add an HTTP path
+  // to it.
   if (segments.length === 2 && segments[1] === 'diagram.md') {
     const text = readExistingFile(book.diagram?.md);
     return text === null ? notFound() : ok(text, 'text/markdown; charset=utf-8');
-  }
-  if (segments.length === 2 && segments[1] === 'diagram.html') {
-    const text = readExistingFile(book.diagram?.html);
-    return text === null ? notFound() : ok(text, 'text/html; charset=utf-8');
   }
 
   if (segments.length === 3 && segments[1] === 'individuals') {

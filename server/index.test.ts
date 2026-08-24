@@ -202,6 +202,24 @@ describe('routing', () => {
     assertNoDisallowedGenealogySites(result.body);
   });
 
+  test('MUST-FIX (PR #13 review): GET /:book/diagram.html no longer serves the W4 HTML+CDN-script file', () => {
+    for (const book of BOOKS) {
+      // Whether or not tree/diagrams/*.html exists on disk, this route must
+      // not exist at all — no 200 with a <script> tag, ever. It 404s the
+      // same as any other unrecognized path under a real book.
+      const result = route(`/${book.slug}/diagram.html`);
+      expect(result.status).toBe(404);
+      expect(result.body).not.toContain('<script');
+    }
+  });
+
+  test('the diagram.md route (no <script>) still serves the existing wave-W4 Markdown/Mermaid source when present', () => {
+    const result = route('/thistledown/diagram.md');
+    expect(result.status).toBe(200);
+    expect(result.contentType).toContain('text/markdown');
+    expect(result.body).not.toContain('<script');
+  });
+
   test('GET/HEAD are the only methods served; everything else is 405', async () => {
     const getResp = handleRequest(new Request('http://127.0.0.1/thistledown', { method: 'GET' }));
     expect(getResp.status).toBe(200);
