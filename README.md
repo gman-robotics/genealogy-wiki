@@ -145,9 +145,11 @@ npm run tree:diagrams   # regenerate tree/diagrams/*.{mmd,md,html} from individu
 [issue #12](https://github.com/gman-robotics/genealogy-wiki/issues/12)
 ("W6: Read-only Thistledown window") — a small **Bun/TypeScript** HTTP
 server that reads `individuals/*.md` + `sources/*.md` at request time
-(reusing wave W3's `scripts/export-gedcom.js` parser) and renders a
-browsable, read-only view — no hand-edited HTML, and nothing on the page
-can write a file.
+(reusing `scripts/markdown-tree.js`'s read-only parser, split out of wave
+W3's `scripts/export-gedcom.js` specifically so this read-only server never
+requires a module that can also write a file) and renders a browsable,
+read-only view — no hand-edited HTML, and nothing on the page can write a
+file.
 
 ```bash
 npm run w6:serve   # http://127.0.0.1:4000/ — requires Bun (bun.sh)
