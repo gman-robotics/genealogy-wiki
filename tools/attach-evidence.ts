@@ -31,6 +31,20 @@
  *     straight into a person's frontmatter through this tool — every
  *     write is mediated by this apply/propose decision and always cites
  *     the source that justified it.
+ *
+ * All-or-nothing, refused before any write happens, when:
+ *   - `--type`/`--quality`/`--confidence` is not one of `agent/schema.md`'s
+ *     declared enum values (a typo'd or invented token is never written
+ *     into a new source file).
+ *   - `--conclusion-field` is `living` (protected — see
+ *     `lib/individual-fields.ts`), immutable (`id`), unknown, or is a
+ *     real, known individual field that is simply *absent* from this
+ *     specific person's frontmatter block (an optional
+ *     `agent/schema.md` field, like `occupation`, that this file never
+ *     declared) — this last case is checked before the new source file
+ *     is created, so an absent optional field can never leave behind a
+ *     citation that then silently fails to apply or propose its
+ *     conclusion.
  */
 
 import fs from 'node:fs';
@@ -44,7 +58,11 @@ import {
   asList,
   isLivingTrue,
 } from './lib/frontmatter-writer';
-import { INDIVIDUAL_FIELD_TYPES, IMMUTABLE_INDIVIDUAL_FIELDS } from './lib/individual-fields';
+import {
+  INDIVIDUAL_FIELD_TYPES,
+  IMMUTABLE_INDIVIDUAL_FIELDS,
+  PROTECTED_INDIVIDUAL_FIELDS,
+} from './lib/individual-fields';
 import { isDisallowedExternalHost, parseAbsoluteHttpUrl } from './lib/disallowed-hosts';
 import { nextIdInDir } from './lib/ids';
 import { todayIso } from './lib/dates';
@@ -63,6 +81,30 @@ export type SourceType =
   | 'other';
 export type SourceQuality = 'primary' | 'secondary' | 'tertiary' | 'derivative';
 export type ConfidenceTier = 'high' | 'medium' | 'low' | 'speculative';
+
+// Runtime membership checks for the three enum-shaped inputs, matching
+// agent/schema.md's source frontmatter comment columns exactly.
+// `tools/cli.ts` only has TypeScript's compile-time `as SourceType` etc.
+// on its raw `--type`/`--quality`/`--confidence` argv strings, which is
+// erased at runtime — without this check, a typo'd or garbage CLI flag
+// (e.g. `--quality extremely-sure`) would be written verbatim into a new
+// `sources/*.md` file. Checked here (the shared library function both the
+// CLI and every test call), not only in `cli.ts`, so no caller can bypass
+// it.
+export const VALID_SOURCE_TYPES: readonly SourceType[] = [
+  'census',
+  'vital',
+  'church',
+  'newspaper',
+  'probate',
+  'military',
+  'immigration',
+  'book',
+  'dna',
+  'other',
+];
+export const VALID_SOURCE_QUALITIES: readonly SourceQuality[] = ['primary', 'secondary', 'tertiary', 'derivative'];
+export const VALID_CONFIDENCE_TIERS: readonly ConfidenceTier[] = ['high', 'medium', 'low', 'speculative'];
 
 export interface AttachEvidenceInput {
   individualsDir: string;
@@ -177,9 +219,25 @@ export function attachEvidence(input: AttachEvidenceInput): AttachEvidenceResult
   if (!input.title || !input.title.trim()) {
     throw new ToolRefusalError('attach-evidence requires --title.');
   }
+  if (!VALID_SOURCE_TYPES.includes(input.type)) {
+    throw new ToolRefusalError(
+      `--type "${input.type}" is not one of agent/schema.md's source types (${VALID_SOURCE_TYPES.join(', ')}).`
+    );
+  }
+  if (!VALID_SOURCE_QUALITIES.includes(input.quality)) {
+    throw new ToolRefusalError(
+      `--quality "${input.quality}" is not one of agent/schema.md's source qualities (${VALID_SOURCE_QUALITIES.join(', ')}).`
+    );
+  }
+  if (!VALID_CONFIDENCE_TIERS.includes(input.confidence)) {
+    throw new ToolRefusalError(
+      `--confidence "${input.confidence}" is not one of agent/schema.md's confidence tiers (${VALID_CONFIDENCE_TIERS.join(', ')}).`
+    );
+  }
   const ref = describeSourceRef(input);
 
   let personFilePath: string | undefined;
+  let personData: Record<string, unknown> | undefined;
   if (input.personId) {
     personFilePath = findIndividualFile(input.individualsDir, input.personId);
     const { data } = readMarkdownFile(personFilePath);
@@ -188,20 +246,45 @@ export function attachEvidence(input: AttachEvidenceInput): AttachEvidenceResult
         `refusing to attach evidence to "${input.personId}": marked living: true (agent/conventions.md "Living Persons").`
       );
     }
+    personData = data;
   }
 
   if (input.conclusionField) {
-    if (!personFilePath) {
+    if (!personFilePath || !personData) {
       throw new ToolRefusalError('a --conclusion-field requires --person (a conclusion must be about someone).');
     }
     if (IMMUTABLE_INDIVIDUAL_FIELDS.has(input.conclusionField)) {
       throw new ToolRefusalError(`refusing a conclusion for immutable field "${input.conclusionField}".`);
+    }
+    if (PROTECTED_INDIVIDUAL_FIELDS.has(input.conclusionField)) {
+      throw new ToolRefusalError(
+        `refusing a conclusion for "${input.conclusionField}" — living-status is a protected flag, not a ` +
+          'proposable/applicable fact, from this verb (agent/conventions.md "Living Persons").'
+      );
     }
     if (!INDIVIDUAL_FIELD_TYPES[input.conclusionField]) {
       throw new ToolRefusalError(`refusing a conclusion for unknown field "${input.conclusionField}".`);
     }
     if (input.conclusionValue === undefined) {
       throw new ToolRefusalError('--conclusion-field requires --conclusion-value.');
+    }
+    // The field must already be a declared key in *this* file's
+    // frontmatter block — `agent/schema.md`'s "Optional but Recommended"
+    // fields (occupation, baptism, ...) are not present on every
+    // individual, and `frontmatter-writer.ts`'s `replaceFrontmatterFieldInYaml`
+    // only ever replaces an existing `key: ...` line, never adds one. Refusing
+    // here, before the source file (or any person-file write) happens,
+    // is what makes an absent optional field an all-or-nothing refusal
+    // instead of a partial write: a new source citing nothing, or a
+    // person's `sources:` gaining an entry for a conclusion that then
+    // silently never got applied or proposed.
+    if (!(input.conclusionField in personData)) {
+      throw new ToolRefusalError(
+        `refusing a conclusion for "${input.conclusionField}" on "${input.personId}": that field is not present ` +
+          `in this file's frontmatter block (it is one of agent/schema.md's optional fields, and this ` +
+          'individual\'s file does not declare it) — add the field to the file first, then retry. Nothing was ' +
+          'written.'
+      );
     }
   }
 
@@ -219,7 +302,7 @@ export function attachEvidence(input: AttachEvidenceInput): AttachEvidenceResult
     `date: ${input.date || ''}`,
     `place: "${(input.place || '').replace(/"/g, '\\"')}"`,
     `repository: "${ref.repository.replace(/"/g, '\\"')}"`,
-    `url: "${ref.url}"`,
+    `url: "${ref.url.replace(/"/g, '\\"')}"`,
     `quality: ${input.quality}`,
     `confidence: ${input.confidence}`,
     `people: [${peopleList.join(', ')}]`,
